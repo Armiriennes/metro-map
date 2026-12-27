@@ -1,0 +1,117 @@
+.badge {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Base commune : un logo rectangulaire, un numéro dans un rond. */
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-family: 'Parisine', sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* Métro */
+
+.badge[data-mode='Metro'] .logo {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid #024;
+  border-radius: 50%;
+  color: #024;
+  font-size: 15px;
+  letter-spacing: normal;
+  line-height: 1;
+}
+
+/* RER */
+
+.badge[data-mode='RER'] .logo {
+  border: 2px solid #024;
+  color: #024;
+}
+
+.badge[data-mode='RER'] .number {
+  font-family: 'Parisine', sans-serif;
+}
+
+/* TGV */
+
+.badge[data-mode='TGV'] .logo {
+  padding: 2px 6px;
+  background-color: #1a1a1a;
+  color: #fff;
+}
+
+.badge[data-mode='TGV'] .number {
+  width: 26px;
+  height: 26px;
+  margin: 0 4px 0 6px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  background-image: linear-gradient(135deg, #2b2b2b 0%, #111 100%);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 30%);
+  font-size: 13px;
+  line-height: 1;
+  transform: rotate(45deg);
+}
+
+/* Funiculaire et télécabine */
+
+.badge:is([data-mode='Funiculaire'], [data-mode='Telecabine']) .logo {
+  font-family: 'Inter', sans-serif;
+  font-size: 20px;
+  letter-spacing: normal;
+}
+
+.badge:is([data-mode='Funiculaire'], [data-mode='Telecabine']) .number {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+/* Mode absent de la table MODES */
+
+.fallback {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.fallbackType {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgb(0 0 0 / 20%);
+  font-size: 10px;
+  text-transform: uppercase;
+}

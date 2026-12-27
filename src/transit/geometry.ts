@@ -1,0 +1,50 @@
+/** Petits calculs sur les positions, en blocs. Une direction est un vecteur de longueur 1. */
+import type { BlockPosition } from './types';
+
+export interface Segment {
+  from: BlockPosition;
+  to: BlockPosition;
+}
+
+export function getLength({ from, to }: Segment): number {
+  return Math.hypot(to.x - from.x, to.z - from.z);
+}
+
+export function getDirection({ from, to }: Segment): BlockPosition {
+  const length = getLength({ from, to }) || 1;
+  return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
+}
+
+/** Déplace un point dans une direction. */
+export function move(
+  point: BlockPosition,
+  direction: BlockPosition,
+  distance: number,
+): BlockPosition {
+  return { x: point.x + direction.x * distance, z: point.z + direction.z * distance };
+}
+
+/** Produit vectoriel : nul quand les deux vecteurs sont parallèles. */
+export function cross(a: BlockPosition, b: BlockPosition): number {
+  return a.x * b.z - a.z * b.x;
+}
+
+/** Virage pris en passant par `via`, en radians : positif à droite, négatif à gauche. */
+export function getTurnAngle(from: BlockPosition, via: BlockPosition, to: BlockPosition): number {
+  const before = getDirection({ from, to: via });
+  const after = getDirection({ from: via, to });
+  return Math.atan2(cross(before, after), before.x * after.x + before.z * after.z);
+}
+
+/** Vrai si le premier segment est entièrement posé sur le second, plus long que lui. */
+export function isCoveredBy(segment: Segment, other: Segment): boolean {
+  return (
+    isOn(segment.from, other) && isOn(segment.to, other) && getLength(other) > getLength(segment)
+  );
+}
+
+function isOn(point: BlockPosition, { from, to }: Segment): boolean {
+  const toStart = { x: from.x - point.x, z: from.z - point.z };
+  const toEnd = { x: to.x - point.x, z: to.z - point.z };
+  return cross(toStart, toEnd) === 0 && toStart.x * toEnd.x + toStart.z * toEnd.z <= 0;
+}

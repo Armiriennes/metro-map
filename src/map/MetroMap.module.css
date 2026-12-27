@@ -1,0 +1,17 @@
+.frame,
+.map {
+  width: 100%;
+  height: 100%;
+}
+
+.map {
+  z-index: 0;
+  background-color: #020618;
+  font-family: inherit;
+  image-rendering: pixelated;
+}
+
+/* La mention « Leaflet » reste visible au-dessus du plan de ligne. */
+.map :global(.leaflet-bottom) {
+  bottom: var(--plan-height);
+}

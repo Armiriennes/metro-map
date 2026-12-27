@@ -1,0 +1,59 @@
+import { latLngBounds } from 'leaflet';
+import type { Map as LeafletMap } from 'leaflet';
+import { useEffect, useRef } from 'react';
+import { useMap } from 'react-leaflet';
+import { COLUMN_WIDTH, PLAN_HEIGHT, VIEW_MARGIN } from '../layout';
+import { getPaths } from '../transit/network';
+import type { Line, Station } from '../transit/types';
+import { blockToLatLng } from './coordinates';
+import { getFreeArea } from './freeArea';
+
+const LINE_MAX_ZOOM = 6;
+const STATION_MIN_ZOOM = 5;
+
+interface MapViewProps {
+  station: Station | null;
+  line: Line | null;
+}
+
+/** Cadre la carte sur ce que l'on vient de choisir, dans la zone que les panneaux laissent libre. */
+export function MapView({ station, line }: MapViewProps) {
+  const map = useMap();
+  const shown = useRef<MapViewProps>({ station: null, line: null });
+
+  useEffect(() => {
+    const previous = shown.current;
+    shown.current = { station, line };
+
+    if (line && line !== previous.line) frameLine(map, line);
+    else if (station && station !== previous.station) revealStation(map, station, line !== null);
+  }, [map, station, line]);
+
+  return null;
+}
+
+function frameLine(map: LeafletMap, line: Line) {
+  map.flyToBounds(latLngBounds(getPaths(line).flat().map(blockToLatLng)), {
+    paddingTopLeft: [COLUMN_WIDTH + VIEW_MARGIN, VIEW_MARGIN],
+    paddingBottomRight: [VIEW_MARGIN, PLAN_HEIGHT + VIEW_MARGIN],
+    maxZoom: LINE_MAX_ZOOM,
+    ...getMotion(),
+  });
+}
+
+/** Ne bouge la carte que si la station est cachée par un panneau, hors de l'écran ou trop près du bord. */
+function revealStation(map: LeafletMap, station: Station, isPlanOpen: boolean) {
+  const position = blockToLatLng(station);
+  const freeArea = getFreeArea(map, isPlanOpen, VIEW_MARGIN);
+  if (freeArea.contains(map.latLngToContainerPoint(position))) return;
+
+  const zoom = Math.max(map.getZoom(), STATION_MIN_ZOOM);
+  const shift = freeArea.getCenter().subtract(map.getSize().divideBy(2));
+  map.flyTo(map.unproject(map.project(position, zoom).subtract(shift), zoom), zoom, getMotion());
+}
+
+/** Respecte le réglage du système « réduire les animations ». */
+function getMotion() {
+  const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return isReduced ? { animate: false } : { duration: 0.6 };
+}

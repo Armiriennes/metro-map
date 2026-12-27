@@ -1,0 +1,39 @@
+.buttons {
+  position: absolute;
+  top: 76px;
+  right: 16px;
+  z-index: 1000;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: white;
+}
+
+.buttons button {
+  width: 46px;
+  height: 46px;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.buttons button + button {
+  border-top: 1px solid var(--border);
+}
+
+.buttons button:hover {
+  background-color: var(--selected);
+}
+
+.buttons button:disabled {
+  background-color: white;
+  color: var(--border);
+  cursor: default;
+}
+
+.buttons button:focus-visible {
+  border-radius: 12px;
+  outline-offset: -3px;
+}

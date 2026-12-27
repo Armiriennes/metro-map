@@ -1,0 +1,39 @@
+.transfer {
+  margin-top: 18px;
+  padding: 14px;
+  border-left: 4px solid #3b82f6;
+  border-radius: 8px;
+  background-color: #f4f6f9;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.icon {
+  font-size: 20px;
+}
+
+.name {
+  color: #4b5563;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.lines {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #d1d5db;
+}
+
+.linesTitle {
+  display: block;
+  margin-bottom: 8px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+}

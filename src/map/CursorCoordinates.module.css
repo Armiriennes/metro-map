@@ -1,0 +1,31 @@
+.coordinates {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 196px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: white;
+  color: var(--ink);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Largeur fixe : les chiffres ne bougent pas quand leur nombre change. */
+.axis {
+  width: 80px;
+}
+
+.name {
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 500;
+}

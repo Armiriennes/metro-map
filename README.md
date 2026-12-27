@@ -1,73 +1,68 @@
-# React + TypeScript + Vite
+# Metro Armiriennes
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Carte interactive des transports d'un serveur Minecraft : les lignes et les stations sont dessinées par-dessus les tuiles de [squaremap](https://github.com/jpenilla/squaremap).
 
-Currently, two official plugins are available:
+React 19, TypeScript, Vite et Leaflet (via react-leaflet).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Lancer le projet
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| Variable              | Rôle                                                      |
+| --------------------- | --------------------------------------------------------- |
+| `VITE_MAP_URL`        | Adresse du serveur squaremap, sans `/` à la fin           |
+| `VITE_WORLD_MAP_NAME` | Nom du monde côté squaremap                               |
+| `VITE_SHOW_PLAYERS`   | `true` pour afficher les joueurs connectés, sinon `false` |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Raccourcis
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Geste                   | Effet                                                |
+| ----------------------- | ---------------------------------------------------- |
+| `/`                     | Rechercher une station                               |
+| Échap                   | Fermer le dernier panneau ouvert                     |
+| Clic droit sur la carte | Copier les coordonnées X et Z du bloc sous la souris |
+
+## Organisation du code
+
 ```
+src/
+├── App.tsx        assemble la carte et les panneaux
+├── usePanels.ts   panneaux ouverts : fiche d'une station, plan d'une ligne
+├── layout.ts      place prise par les panneaux
+├── config.ts      adresses, tuiles, zooms, bordure du monde
+├── data/          lines.json et nodes.json
+├── transit/       le réseau : lecture des JSON, modes, voies partagées, plan d'une ligne, recherche
+├── map/           la carte et ses couches
+├── column/        colonne de gauche : recherche, liste des lignes, fiche d'une station
+├── plan/          plan d'une ligne, en bas de l'écran
+├── ui/            pastilles de lignes, icônes, boutons
+└── assets/        police et photos des stations
+```
+
+- `transit/` ne dépend ni de React ni de Leaflet. `transit/network.ts` est le seul fichier qui connaît le format des JSON.
+- Chaque composant a son fichier `.module.css` à côté de lui.
+- Ce qui change souvent, comme les coordonnées de la souris, garde son état dans son propre composant : le reste de la carte n'est pas redessiné.
+
+## Faire évoluer le réseau
+
+Tout vient des deux JSON : la carte, les fiches et les plans de lignes se mettent à jour avec eux.
+
+**Ajouter une station** : une entrée dans `data/nodes.json` avec `"isStation": 1`, son nom et l'`id` de ses lignes. Il faut aussi l'insérer dans le tracé de chacune de ces lignes (`nodes` dans `data/lines.json`), et déposer sa photo dans `assets/img/<id>.png`. Un nœud avec `"isStation": 0` sert à faire tourner les rails.
+
+**Ajouter une ligne** : une entrée dans `data/lines.json`, avec dans `nodes` l'`id` des nœuds traversés, dans l'ordre. Le champ `visible` n'est pas encore pris en compte.
+
+**Faire passer une ligne sans arrêt** : une ligne ne s'arrête que dans les stations qui la citent dans leur champ `lines`. Les autres stations de son tracé sont traversées, et n'apparaissent pas sur son plan.
+
+**Ajouter un embranchement** : une ligne du même `type`, avec le nom de la ligne principale suivi d'une minuscule. « LGV 1a » et « LGV 1b » s'affichent avec « LGV 1 ». Son tracé part du nœud où elle quitte la ligne principale, ou d'un peu avant.
+
+**Faire passer plusieurs lignes sur la même voie** : il suffit que leurs tracés utilisent les mêmes nœuds. Elles sont alors dessinées côte à côte.
+
+**Ajouter un tram** : `"type": "Tram"` dans `data/lines.json`. Couleurs qui se distinguent bien des lignes existantes : `0077BB`, `BB0066`, `999900`, `8877AA`.
+
+**Ajouter un autre mode de transport** : une entrée dans la table `MODES` de `transit/modes.ts`. En attendant, un `type` inconnu s'affiche avec une pastille carrée et un trait plein.
+
+`npm run build` échoue si un champ a le mauvais type, ou s'il manque un champ à une ligne. Un tracé qui passe par un nœud inexistant déclenche une erreur qui nomme la ligne et le nœud.

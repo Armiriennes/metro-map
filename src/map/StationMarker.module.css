@@ -1,0 +1,58 @@
+/* Le marqueur est un point sans surface : seuls la pastille et le nom reçoivent les clics. */
+.marker {
+  outline: none;
+}
+
+/* Pastille */
+
+.dot {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background-color: white;
+  cursor: pointer;
+  translate: -50% -50%;
+}
+
+/* Zone de clic un peu plus large que la pastille. */
+.dot::after {
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  content: '';
+}
+
+.dot:hover {
+  background-color: var(--selected);
+}
+
+.marker:focus-visible .dot {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.selected .dot {
+  border-width: 5.5px;
+}
+
+/* Nom. Sa taille et ses marges sont aussi dans labels.ts, qui calcule sa place. */
+
+.name {
+  position: absolute;
+  display: var(--station-name-display, block);
+  padding: 0 3px;
+  border-radius: 4px;
+  background-color: rgb(255 255 255 / 82%);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.selected .name {
+  background-color: var(--ink);
+  color: white;
+}

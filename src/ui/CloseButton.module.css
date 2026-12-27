@@ -1,0 +1,19 @@
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: white;
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.close:hover {
+  background-color: var(--selected);
+}

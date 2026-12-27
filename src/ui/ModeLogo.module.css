@@ -1,0 +1,32 @@
+.M,
+.RER,
+.TGV {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  height: var(--size);
+  border: max(2px, calc(var(--size) * 0.08)) solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.M {
+  width: var(--size);
+  border-radius: 50%;
+  font-size: calc(var(--size) * 0.58);
+}
+
+.RER,
+.TGV {
+  padding: 0 calc(var(--size) * 0.14);
+  border-radius: calc(var(--size) * 0.22);
+  font-size: calc(var(--size) * 0.34 + 4px);
+}
+
+.TGV {
+  border-color: #1a1a1a;
+  background-color: #1a1a1a;
+  color: white;
+}
