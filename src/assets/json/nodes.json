@@ -27,7 +27,7 @@
     "z": 175,
     "isStation": 1,
     "name": "Saint - Orgustrain",
-    "lines": [1, 28]
+    "lines": [1, 28, 32]
   },
   {
     "id": 5,
@@ -1101,7 +1101,7 @@
     "z": 20,
     "isStation": 1,
     "name": "Nationale SNCA",
-    "lines": [14, 15, 20, 21, 24],
+    "lines": [14, 15, 20, 21, 24, 32],
     "isAccessible" : 1,
     "isPedestrianLinked": 1,
     "PedestrianLinksToNode": 10
@@ -1112,7 +1112,7 @@
     "z": 20,
     "isStation": 1,
     "name": "Salle des Coffres",
-    "lines": [14, 27, 29],
+    "lines": [14, 27, 29, 32],
     "isAccessible" : 1
   },
   {
@@ -1267,7 +1267,7 @@
   {
     "id": 176,
     "x": 250,
-    "z": -170,
+    "z": -155,
     "isStation": 0
   },
   {
@@ -1705,5 +1705,35 @@
     "z": 25,
     "isStation": 0,
     "lines" : [30]
+  },
+  {
+    "id": 237,
+    "x": -185,
+    "z": 135,
+    "isStation": 0,
+    "lines" : [32]
+  },
+  {
+    "id": 238,
+    "x": -115,
+    "z": 50,
+    "isStation": 1,
+    "name": "Drapeau",
+    "lines" : [30]
+  },
+  {
+    "id": 239,
+    "x": -670,
+    "z": -145,
+    "isStation": 0,
+    "lines" : [1]
+  },
+  {
+    "id": 240,
+    "x": -720,
+    "z": -145,
+    "isStation": 1,
+    "name": "Lac de Lanoux",
+    "lines" : [1]
   }
 ]
