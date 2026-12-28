@@ -25,5 +25,5 @@ export const MAX_ZOOM = 10;
 export const WORLD_BORDER = 8000;
 
 export const SHOW_PLAYERS = import.meta.env.VITE_SHOW_PLAYERS === 'true';
-export const PLAYERS_URL = `${MAP_URL}/api/players`;
+export const PLAYERS_URL = "http://game01.ni-games.fr:20114/tiles/players.json";
 export const PLAYERS_REFRESH_MS = 1000;
