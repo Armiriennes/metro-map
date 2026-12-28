@@ -1,0 +1,52 @@
+.hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  display: grid;
+  gap: 6px;
+  width: max-content;
+  max-width: 340px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: white;
+  box-shadow: 0 4px 14px rgb(27 30 35 / 18%);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.choice {
+  font: inherit;
+}
+
+.choice :global(.leaflet-popup-content-wrapper) {
+  border-radius: 10px;
+}
+
+.choice :global(.leaflet-popup-content) {
+  margin: 8px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.question {
+  display: block;
+  padding: 2px 8px 6px;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.option {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+  background-color: var(--selected);
+}

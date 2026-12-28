@@ -3,16 +3,19 @@ import styles from './App.module.css';
 import { LinesCard } from './column/LinesCard';
 import { SearchBox } from './column/SearchBox';
 import { StationPanel } from './column/StationPanel';
-import { COLUMN_WIDTH, PLAN_HEIGHT } from './layout';
+import { COLUMN_WIDTH, PANEL_MARGIN, PLAN_HEIGHT } from './layout';
 import { MetroMap } from './map/MetroMap';
 import { LinePlanPanel } from './plan/LinePlanPanel';
+import { useStoredFlag } from './ui/useStoredFlag';
 import { usePanels } from './usePanels';
 
 export function App() {
   const { station, line, openStation, openLine, closeStation, closeLine } = usePanels();
+  const [areNamesShown, setAreNamesShown] = useStoredFlag('noms-des-stations', true);
 
   const layout = {
     '--column-width': `${COLUMN_WIDTH}px`,
+    '--panel-margin': `${PANEL_MARGIN}px`,
     '--plan-height': line ? `${PLAN_HEIGHT}px` : '0px',
   } as CSSProperties;
 
@@ -21,23 +24,32 @@ export function App() {
       <MetroMap
         station={station}
         line={line}
+        areNamesShown={areNamesShown}
         onSelectStation={openStation}
+        onSelectLine={openLine}
         onBackgroundClick={closeStation}
       />
 
-      <SearchBox onSelectStation={openStation} />
-      {station ? (
-        <StationPanel
-          key={station.id}
-          station={station}
+      <div className={styles.column}>
+        <SearchBox onSelectStation={openStation} />
+        <LinesCard
           activeLine={line}
+          isAboveStation={station !== null}
+          areNamesShown={areNamesShown}
           onSelectLine={openLine}
-          onSelectStation={openStation}
-          onClose={closeStation}
+          onToggleNames={setAreNamesShown}
         />
-      ) : (
-        <LinesCard activeLine={line} onSelectLine={openLine} />
-      )}
+        {station && (
+          <StationPanel
+            key={station.id}
+            station={station}
+            activeLine={line}
+            onSelectLine={openLine}
+            onSelectStation={openStation}
+            onClose={closeStation}
+          />
+        )}
+      </div>
 
       {line && (
         <LinePlanPanel

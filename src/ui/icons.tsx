@@ -31,7 +31,7 @@ function Icon({ viewBox, width, label, children }: IconProps) {
 
 export function CloseIcon() {
   return (
-    <Icon viewBox="0 0 16 16" width={16}>
+    <Icon viewBox="0 0 16 16" width={13}>
       <path d="M3 3l10 10M13 3 3 13" />
     </Icon>
   );
@@ -39,7 +39,7 @@ export function CloseIcon() {
 
 export function SearchIcon() {
   return (
-    <Icon viewBox="0 0 20 20" width={20}>
+    <Icon viewBox="0 0 20 20" width={17}>
       <circle cx="9" cy="9" r="6" />
       <path d="M13.5 13.5 18 18" />
     </Icon>
@@ -48,7 +48,7 @@ export function SearchIcon() {
 
 export function ChevronIcon() {
   return (
-    <Icon viewBox="0 0 8 14" width={8}>
+    <Icon viewBox="0 0 8 14" width={7}>
       <path d="M1 1l6 6-6 6" />
     </Icon>
   );

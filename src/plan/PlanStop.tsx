@@ -46,7 +46,7 @@ export function PlanStop({
         onClick={() => onSelectStation(station)}
       >
         {station.name}
-        {station.isAccessible && <AccessibleIcon width={15} />}
+        {station.isAccessible && <AccessibleIcon width={13} />}
       </button>
 
       <span className={styles.dot} data-kind={isTerminus ? 'terminus' : stopKind} />
@@ -73,7 +73,7 @@ function TransferBadges({
     <div className={styles.row} data-continued={isContinued}>
       {onFoot && (
         <span className={styles.walk}>
-          <WalkIcon width={15} />
+          <WalkIcon width={13} />
         </span>
       )}
       {logo && (

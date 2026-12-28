@@ -1,0 +1,16 @@
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 17px;
+}
+
+/* Largeur commune : les terminus s'alignent d'une ligne à l'autre. */
+.badges {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-width: 60px;
+}

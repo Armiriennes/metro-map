@@ -3,7 +3,7 @@ import { getFullPaths, getStationSpan, getStopPosition } from '../transit/bundle
 import { getStops } from '../transit/network';
 import type { Line, Station } from '../transit/types';
 import { getSelectionLabels } from './labels';
-import { getLaneSize, getLaneWidth, getStationSize, getTrackWidth } from './scale';
+import { getLaneSize, getLaneWidth, getStationSize } from './scale';
 import { StationMarker } from './StationMarker';
 import { StationTooltip } from './StationTooltip';
 import { Tracks } from './Tracks';
@@ -33,7 +33,8 @@ export function Selection({ station, line, onSelectStation }: SelectionProps) {
         {line && (
           <Tracks
             tracks={[{ line, paths: getFullPaths(line, laneSize) }]}
-            width={getTrackWidth(zoom) + EXTRA_TRACK_WIDTH}
+            zoom={zoom}
+            extraWidth={EXTRA_TRACK_WIDTH}
           />
         )}
       </Pane>

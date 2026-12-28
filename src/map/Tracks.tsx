@@ -2,6 +2,7 @@ import type { LatLngTuple, PathOptions } from 'leaflet';
 import { Polyline } from 'react-leaflet';
 import type { BlockPosition, Line } from '../transit/types';
 import { blockToLatLng } from './coordinates';
+import { getTrackWidth } from './scale';
 
 export interface Track {
   line: Line;
@@ -10,54 +11,71 @@ export interface Track {
 
 interface TracksProps {
   tracks: Track[];
-  width: number;
+  zoom: number;
+  /** Épaisseur ajoutée pour faire ressortir ces lignes, en pixels. */
+  extraWidth?: number;
 }
 
 /** Traits des lignes, avec un liseré blanc qui les détache du terrain. */
-export function Tracks({ tracks, width }: TracksProps) {
-  const drawn = tracks.map(({ line, paths }) => ({ line, positions: paths.map(toPositions) }));
+export function Tracks({ tracks, zoom, extraWidth = 0 }: TracksProps) {
+  const drawn = tracks.map(({ line, paths }) => ({
+    line,
+    width: getTrackWidth(line, zoom) + extraWidth,
+    positions: paths.map(toPositions),
+  }));
 
+  // En trois passes, pour qu'un liseré ne coupe pas une ligne voisine.
   return (
     <>
-      {drawn.map(({ line, positions }) => (
-        <Polyline
+      {drawn.map(({ line, width, positions }) => (
+        <Stroke
           key={`outline-${line.id}`}
           positions={positions}
-          pathOptions={{ color: 'white', weight: width + 2.5 }}
-          interactive={false}
+          options={{ color: 'white', weight: width + 2.5 }}
         />
       ))}
-      {drawn.map(({ line, positions }) => (
-        <Polyline
-          key={line.id}
-          positions={positions}
-          pathOptions={getStroke(line, width)}
-          interactive={false}
-        />
+      {drawn.map(({ line, width, positions }) => (
+        <Stroke key={line.id} positions={positions} options={getStroke(line, width)} />
       ))}
-      {drawn
-        .filter(({ line }) => line.mode.track === 'hollow')
-        .map(({ line, positions }) => (
-          <Polyline
-            key={`core-${line.id}`}
-            positions={positions}
-            pathOptions={{ color: 'white', weight: width * 0.4 }}
-            interactive={false}
-          />
-        ))}
+      {drawn.map(({ line, width, positions }) => {
+        const options = getCore(line, width);
+        return (
+          options && <Stroke key={`core-${line.id}`} positions={positions} options={options} />
+        );
+      })}
     </>
   );
 }
 
+interface StrokeProps {
+  positions: LatLngTuple[][];
+  options: PathOptions;
+}
+
+/** Les clics sont gérés par LinePicker : un trait fin serait trop difficile à viser. */
+function Stroke({ positions, options }: StrokeProps) {
+  return <Polyline positions={positions} pathOptions={options} interactive={false} />;
+}
+
 function getStroke({ color, mode }: Line, width: number): PathOptions {
-  switch (mode.track) {
-    case 'dotted':
-      return { color, weight: width * 1.2, dashArray: `0.1 ${width * 2.1}` };
-    case 'dashed':
-      return { color, weight: width, dashArray: `${width * 1.9} ${width * 1.7}` };
-    default:
-      return { color, weight: width, dashArray: undefined };
-  }
+  const isDashed = mode.track === 'dashed';
+  return {
+    color,
+    weight: width,
+    dashArray: isDashed ? `${width * 1.9} ${width * 1.7}` : undefined,
+  };
+}
+
+/** Dessin blanc au milieu du trait : plein pour un tram, en tirets pour une voie ferrée. */
+function getCore({ mode }: Line, width: number): PathOptions | undefined {
+  if (mode.track === 'hollow') return { color: 'white', weight: width * 0.4 };
+  if (mode.track !== 'rail') return undefined;
+  return {
+    color: 'white',
+    weight: width * 0.36,
+    dashArray: `${width * 1.2} ${width * 1.2}`,
+    lineCap: 'butt',
+  };
 }
 
 function toPositions(path: BlockPosition[]): LatLngTuple[] {

@@ -1,9 +1,10 @@
 /**
  * Voies partagées : les lignes qui passent par les mêmes nœuds sont dessinées côte à côte.
  *
- * Chaque tronçon range ses lignes de gauche à droite, ce qui donne une file à chacune :
- * -0,5 et 0,5 pour deux lignes, -1, 0 et 1 pour trois. Une file mesure plus ou moins de blocs
- * selon le zoom : c'est le paramètre `laneSize`. Tout le reste est calculé une seule fois.
+ * Chaque tronçon range ses lignes de gauche à droite et donne une file à chacune : -0,5 et 0,5
+ * pour deux métros, -1, 0 et 1 pour trois. Un RER ou un TGV, plus épais, prend plus d'une file.
+ * Une file mesure plus ou moins de blocs selon le zoom : c'est le paramètre `laneSize`.
+ * Tout le reste est calculé une seule fois.
  */
 import { cross, getDirection, getLength, isCoveredBy, move } from './geometry';
 import type { Segment } from './geometry';
@@ -32,7 +33,7 @@ interface Step {
   isDrawn: boolean;
 }
 
-/** Place d'une station sur sa voie : nombre de files à couvrir et angle de la pastille, en degrés. */
+/** Place d'une station sur sa voie : files à couvrir en plus de la sienne, et angle en degrés. */
 export interface StationSpan {
   lanes: number;
   angle: number;
@@ -112,8 +113,9 @@ function collectSections(): Map<string, Section> {
 function collectSpans(): Map<TrackNode, StationSpan> {
   const found = new Map<TrackNode, StationSpan>();
 
-  for (const { from, to, lines } of sections.values()) {
-    const lanes = lines.length - 1;
+  for (const section of sections.values()) {
+    const { from, to, lines } = section;
+    const lanes = getLane(lines[lines.length - 1], section) - getLane(lines[0], section);
     const trackAngle = (Math.atan2(to.z - from.z, to.x - from.x) * 180) / Math.PI;
     const span = { lanes, angle: (trackAngle + 90) % 180 };
 
@@ -146,15 +148,26 @@ function toSteps(line: Line): Step[][] {
 
 /** Décalage perpendiculaire à la voie, vers la file de la ligne. */
 function getShift(line: Line, section: Section): BlockPosition {
-  const rank = section.lines.indexOf(findTwin(line, section) ?? line);
-  const lane = rank - (section.lines.length - 1) / 2;
+  const lane = getLane(line, section);
   const { x, z } = getDirection(section);
   return { x: -z * lane, z: x * lane };
 }
 
-/** Ligne du tronçon qui a le même trait : la ligne elle-même, ou une autre de même mode et couleur. */
+/** Milieu de la file d'une ligne : 0 au centre de la voie, négatif à gauche. */
+function getLane(line: Line, { lines }: Section): number {
+  const rank = lines.findIndex((other) => isSameTrack(line, other));
+  const getTotalWidth = (some: Line[]) => some.reduce((total, { mode }) => total + mode.width, 0);
+  return getTotalWidth(lines.slice(0, rank)) + (line.mode.width - getTotalWidth(lines)) / 2;
+}
+
+/** Vrai si deux lignes ne font qu'un trait là où elles se suivent : même mode et même couleur. */
+export function isSameTrack(a: Line, b: Line): boolean {
+  return a.color === b.color && a.mode === b.mode;
+}
+
+/** Ligne qui dessine le trait sur ce tronçon : la ligne elle-même, ou une autre qui a le même. */
 function findTwin(line: Line, section: Section): Line | undefined {
-  return section.lines.find((other) => other.color === line.color && other.mode === line.mode);
+  return section.lines.find((other) => isSameTrack(line, other));
 }
 
 function getKey(a: TrackNode, b: TrackNode): string {

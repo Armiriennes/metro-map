@@ -3,3 +3,22 @@
   height: 100vh;
   overflow: hidden;
 }
+
+/* Recherche, lignes et fiche de station, empilées : elles ne peuvent pas se recouvrir. */
+.column {
+  position: absolute;
+  top: var(--panel-margin);
+  bottom: calc(var(--plan-height) + var(--panel-margin));
+  left: var(--panel-margin);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: var(--column-width);
+  pointer-events: none;
+}
+
+/* Le vide sous les panneaux laisse passer les clics vers la carte. */
+.column > * {
+  pointer-events: auto;
+}

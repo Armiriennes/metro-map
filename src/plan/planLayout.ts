@@ -3,10 +3,10 @@ import type { LinePlan, PlanBranch, TransferGroup } from '../transit/linePlan';
 import type { Station } from '../transit/types';
 import { estimateTextWidth } from '../ui/textWidth';
 
-export const NAME_FONT_SIZE = 13.5;
-export const BADGE_SIZE = 20;
+export const NAME_FONT_SIZE = 12.5;
+export const BADGE_SIZE = 18;
 const BADGE_GAP = 2;
-const WALK_ICON_WIDTH = 19;
+const WALK_ICON_WIDTH = 17;
 
 /* --- Correspondances ------------------------------------------------------------------------------ */
 
@@ -31,7 +31,7 @@ export function splitIntoRows(groups: TransferGroup[]): TransferRow[] {
 }
 
 function getRowWidth({ logo, lines }: TransferRow): number {
-  const logoWidth = logo ? (logo === 'M' ? BADGE_SIZE : 31) + BADGE_GAP : 0;
+  const logoWidth = logo ? (logo === 'M' ? BADGE_SIZE : 29) + BADGE_GAP : 0;
   const badges = lines.map(({ label }) => Math.max(BADGE_SIZE, label.length * 9 + 5));
   return logoWidth + badges.reduce((total, width) => total + width + BADGE_GAP, -BADGE_GAP);
 }
@@ -39,7 +39,7 @@ function getRowWidth({ logo, lines }: TransferRow): number {
 /* --- Ligne simple : tous les arrêts sur un même trait --------------------------------------------- */
 
 /** À cette distance, les noms inclinés ne se touchent pas. */
-const MIN_SPACING = 54;
+const MIN_SPACING = 50;
 const ROW_GAP = 9;
 
 /**
@@ -95,7 +95,7 @@ export interface ForkLayout {
   width: number;
 }
 
-const FORK_MARGIN = 48;
+const FORK_MARGIN = 42;
 const STOP_GAP = 28;
 const GROUP_GAP = 10;
 /** Longueur de voie réservée à la descente d'un embranchement, et taille de ses virages. */

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { PLAN_HEIGHT } from '../layout';
 import { getLinePlan, getTransfers } from '../transit/linePlan';
 import type { LinePlan } from '../transit/linePlan';
-import { getStops } from '../transit/network';
+import { getLineStats } from '../transit/lineStats';
 import type { Line, Station } from '../transit/types';
 import { CloseButton } from '../ui/CloseButton';
 import { LineBadge } from '../ui/LineBadge';
@@ -23,7 +23,7 @@ interface LinePlanPanelProps extends PlanActions {
 /** Plan de toute une ligne, en bas de l'écran. */
 export function LinePlanPanel({ line, station, onClose, ...actions }: LinePlanPanelProps) {
   const plan = getLinePlan(line);
-  const stopCount = getStops(line).length;
+  const stats = getLineStats(line);
   const scroller = useScrollToSelection(station);
   const Plan = plan.branches.length > 0 ? ForkedPlan : StraightPlan;
 
@@ -36,12 +36,16 @@ export function LinePlanPanel({ line, station, onClose, ...actions }: LinePlanPa
     <section className={styles.panel} style={colors} aria-label={`Plan de la ligne ${line.name}`}>
       <header className={styles.header}>
         <div className={styles.badges}>
-          {line.mode.logo && <ModeLogo logo={line.mode.logo} size={50} />}
-          <LineBadge line={line} size={50} />
+          {line.mode.logo && <ModeLogo logo={line.mode.logo} size={38} />}
+          <LineBadge line={line} size={38} />
         </div>
-        <span className={styles.count}>
-          {stopCount} station{stopCount > 1 ? 's' : ''}
-        </span>
+        <ul className={styles.stats}>
+          <li>{stats.stops}</li>
+          <li>{stats.length}</li>
+          <li title={`À ${line.mode.speed} blocs par seconde, sans compter les arrêts`}>
+            {stats.duration}
+          </li>
+        </ul>
       </header>
 
       <div ref={scroller} className={styles.scroller}>
@@ -89,12 +93,16 @@ function ForkedPlan({ plan, line, station, ...actions }: PlanProps) {
     <div className={styles.forked} style={{ width }}>
       <svg className={styles.rails} aria-hidden="true">
         {rails.map((rail) => (
-          <path key={rail} d={rail} stroke={line.color} strokeWidth={10} />
+          <path key={rail} d={rail} stroke={line.color} strokeWidth={8} />
         ))}
-        {line.mode.track === 'hollow' &&
-          rails.map((rail) => (
-            <path key={`core-${rail}`} d={rail} stroke="white" strokeWidth={4} />
-          ))}
+        {rails.map((rail) => (
+          <path
+            key={`core-${rail}`}
+            d={rail}
+            className={styles.core}
+            data-track={line.mode.track}
+          />
+        ))}
       </svg>
       <ol>
         {stops.map(({ station: stop, x, y, isTerminus, nameSide }) => (

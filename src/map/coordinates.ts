@@ -10,8 +10,15 @@ export function blockToLatLng({ x, z }: BlockPosition): LatLngTuple {
   return [-z / BLOCKS_PER_UNIT, x / BLOCKS_PER_UNIT];
 }
 
-export function latLngToBlock({ lat, lng }: LatLng): BlockPosition {
-  return { x: Math.floor(lng * BLOCKS_PER_UNIT), z: Math.floor(-lat * BLOCKS_PER_UNIT) };
+/** Position exacte, avec ses décimales. */
+export function latLngToPosition({ lat, lng }: LatLng): BlockPosition {
+  return { x: lng * BLOCKS_PER_UNIT, z: -lat * BLOCKS_PER_UNIT };
+}
+
+/** Bloc dans lequel tombe un point de la carte. */
+export function latLngToBlock(latlng: LatLng): BlockPosition {
+  const { x, z } = latLngToPosition(latlng);
+  return { x: Math.floor(x), z: Math.floor(z) };
 }
 
 /** Taille d'un bloc à l'écran, en pixels. */

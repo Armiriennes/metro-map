@@ -15,18 +15,20 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 150px;
-  padding: 24px 24px 0 20px;
+  min-width: 136px;
+  padding: 16px 18px 0 16px;
 }
 
 .badges {
   display: flex;
-  gap: 8px;
+  gap: 7px;
 }
 
-.count {
+.stats {
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
 }
 
 .scroller {
@@ -38,8 +40,8 @@
 /* La place à droite laisse passer le nom incliné du dernier arrêt. */
 .straight {
   position: relative;
-  height: 124px;
-  margin: 0 186px 0 34px;
+  height: 112px;
+  margin: 0 172px 0 30px;
 }
 
 .straight > li {
@@ -48,24 +50,27 @@
 
 .straight::before {
   position: absolute;
-  top: calc(100% - 5px);
+  top: calc(100% - 4px);
   right: 0;
   left: 0;
-  height: 10px;
-  background-color: var(--line-color);
+  height: 8px;
+  background: var(--track-core, none) center / 100% 3px no-repeat var(--line-color);
   content: '';
 }
 
-.straight[data-track='hollow']::before {
-  border: solid var(--line-color);
-  border-width: 3px 0;
-  background-color: white;
+/* Le même dessin que sur la carte : un filet blanc pour un tram, des tirets pour une voie ferrée. */
+.straight[data-track='hollow'] {
+  --track-core: linear-gradient(white 0 0);
+}
+
+.straight[data-track='rail'] {
+  --track-core: repeating-linear-gradient(90deg, white 0 10px, transparent 0 20px);
 }
 
 .forked {
   position: relative;
   height: 100%;
-  margin: 0 64px 0 34px;
+  margin: 0 56px 0 30px;
 }
 
 .rails {
@@ -75,4 +80,14 @@
   overflow: visible;
   fill: none;
   stroke-linejoin: round;
+}
+
+.core[data-track='hollow'],
+.core[data-track='rail'] {
+  stroke: white;
+  stroke-width: 3px;
+}
+
+.core[data-track='rail'] {
+  stroke-dasharray: 10 10;
 }

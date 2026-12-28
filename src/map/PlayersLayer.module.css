@@ -1,0 +1,4 @@
+/* Tailwind limite les images à la largeur de leur parent, or un calque de carte a une largeur nulle. */
+.head {
+  max-width: none;
+}

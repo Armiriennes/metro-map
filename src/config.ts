@@ -1,8 +1,12 @@
 /** Réglages de la carte. Ce qui dépend du serveur vient du fichier .env. */
 
-const MAP_URL = import.meta.env.VITE_MAP_URL;
+/** En développement, vite.config.ts relaie /tiles : le navigateur bloquerait sinon la lecture des joueurs. */
+const MAP_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_MAP_URL;
 
-export const TILES_URL = `${MAP_URL}/tiles/${import.meta.env.VITE_WORLD_MAP_NAME}/{z}/{x}_{y}.png`;
+/** Nom du monde dans squaremap : celui du dossier des tuiles et du champ « world » des joueurs. */
+export const WORLD_NAME = import.meta.env.VITE_WORLD_MAP_NAME;
+
+export const TILES_URL = `${MAP_URL}/tiles/${WORLD_NAME}/{z}/{x}_{y}.png`;
 
 /**
  * squaremap fournit des images de 512 px, du niveau 0 au niveau 3.
@@ -25,5 +29,5 @@ export const MAX_ZOOM = 10;
 export const WORLD_BORDER = 8000;
 
 export const SHOW_PLAYERS = import.meta.env.VITE_SHOW_PLAYERS === 'true';
-export const PLAYERS_URL = "http://game01.ni-games.fr:20114/tiles/players.json";
+export const PLAYERS_URL = `${MAP_URL}/tiles/players.json`;
 export const PLAYERS_REFRESH_MS = 1000;

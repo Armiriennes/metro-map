@@ -18,10 +18,29 @@ npm run dev
 | `VITE_WORLD_MAP_NAME` | Nom du monde côté squaremap                               |
 | `VITE_SHOW_PLAYERS`   | `true` pour afficher les joueurs connectés, sinon `false` |
 
+### Afficher les joueurs
+
+Leur position vient du fichier `tiles/players.json` du serveur squaremap. Or squaremap n'autorise pas un autre site à le lire (CORS).
+
+- En développement, il n'y a rien à faire : `vite.config.ts` relaie `/tiles` vers le serveur.
+- En production, le serveur web du site doit faire ce relais. Avec nginx :
+
+  ```nginx
+  location /tiles/ {
+      proxy_pass http://your.server:port;
+  }
+  ```
+
+  Compiler ensuite avec une adresse vide, par exemple grâce à un fichier `.env.production` qui contient `VITE_MAP_URL=`. Les tuiles et les joueurs passent alors par le site.
+
+Sans ce relais, la carte fonctionne normalement, mais sans les joueurs.
+
 ## Raccourcis
 
 | Geste                   | Effet                                                |
 | ----------------------- | ---------------------------------------------------- |
+| Clic sur une station    | Ouvrir sa fiche                                      |
+| Clic sur une ligne      | Ouvrir son plan                                      |
 | `/`                     | Rechercher une station                               |
 | Échap                   | Fermer le dernier panneau ouvert                     |
 | Clic droit sur la carte | Copier les coordonnées X et Z du bloc sous la souris |
@@ -63,6 +82,8 @@ Tout vient des deux JSON : la carte, les fiches et les plans de lignes se metten
 
 **Ajouter un tram** : `"type": "Tram"` dans `data/lines.json`. Couleurs qui se distinguent bien des lignes existantes : `0077BB`, `BB0066`, `999900`, `8877AA`.
 
-**Ajouter un autre mode de transport** : une entrée dans la table `MODES` de `transit/modes.ts`. En attendant, un `type` inconnu s'affiche avec une pastille carrée et un trait plein.
+**Changer l'allure ou la vitesse d'un mode de transport** : la table `MODES` de `transit/modes.ts`. Elle fixe pour chaque mode le trait, son épaisseur, la forme des pastilles et la vitesse qui sert au temps de parcours. Son ordre est celui des listes, des correspondances et de l'empilement des traits sur la carte.
+
+**Ajouter un autre mode de transport** : une entrée dans cette même table. En attendant, un `type` inconnu s'affiche avec une pastille carrée et un trait plein, à la vitesse d'un wagonnet.
 
 `npm run build` échoue si un champ a le mauvais type, ou s'il manque un champ à une ligne. Un tracé qui passe par un nœud inexistant déclenche une erreur qui nomme la ligne et le nœud.

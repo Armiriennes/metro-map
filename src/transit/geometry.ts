@@ -6,6 +6,11 @@ export interface Segment {
   to: BlockPosition;
 }
 
+/** Segments qui relient les points d'un tracé. */
+export function toSegments(path: BlockPosition[]): Segment[] {
+  return path.slice(1).map((to, index) => ({ from: path[index], to }));
+}
+
 export function getLength({ from, to }: Segment): number {
   return Math.hypot(to.x - from.x, to.z - from.z);
 }
@@ -13,6 +18,14 @@ export function getLength({ from, to }: Segment): number {
 export function getDirection({ from, to }: Segment): BlockPosition {
   const length = getLength({ from, to }) || 1;
   return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
+}
+
+/** Distance entre un point et l'endroit le plus proche d'un segment. */
+export function getDistanceTo({ from, to }: Segment, point: BlockPosition): number {
+  const [dx, dz] = [to.x - from.x, to.z - from.z];
+  const progress = ((point.x - from.x) * dx + (point.z - from.z) * dz) / (dx * dx + dz * dz || 1);
+  const along = Math.min(1, Math.max(0, progress));
+  return Math.hypot(from.x + along * dx - point.x, from.z + along * dz - point.z);
 }
 
 /** Déplace un point dans une direction. */

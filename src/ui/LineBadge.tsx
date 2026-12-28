@@ -10,11 +10,7 @@ interface LineBadgeProps {
 
 /** Pastille d'une ligne. Sa forme dépend du mode de transport, voir transit/modes.ts. */
 export function LineBadge({ line, size }: LineBadgeProps) {
-  const style = {
-    '--size': `${size}px`,
-    '--line-color': line.color,
-    '--line-ink': line.ink,
-  } as CSSProperties;
+  const style = { '--size': `${size}px`, '--line-color': line.color } as CSSProperties;
 
   return (
     <span className={styles[line.mode.badge]} style={style}>

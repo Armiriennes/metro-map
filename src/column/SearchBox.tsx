@@ -100,7 +100,7 @@ export function SearchBox({ onSelectStation }: { onSelectStation: (station: Stat
               <span>{station.name}</span>
               <span className={styles.badges}>
                 {station.lines.map((line) => (
-                  <LineBadge key={line.id} line={line} size={22} />
+                  <LineBadge key={line.id} line={line} size={19} />
                 ))}
               </span>
             </li>

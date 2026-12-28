@@ -12,12 +12,6 @@ export default defineConfig(({ mode }) => {
         ],
         server: {
             proxy: {
-                '/api/players': {
-                    target: env.VITE_MAP_URL,
-                    changeOrigin: true,
-                    secure: false,
-                    rewrite: (path) => path.replace(/^\/api\/players/, '/tiles/players.json'),
-                },
                 '/tiles': {
                     target: env.VITE_MAP_URL,
                     changeOrigin: true,

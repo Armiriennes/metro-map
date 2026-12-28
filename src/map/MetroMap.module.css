@@ -11,6 +11,11 @@
   image-rendering: pixelated;
 }
 
+/* Interrupteur « Noms des stations » : rien à redessiner, le CSS suffit. */
+.frame[data-names='hidden'] {
+  --station-name-display: none;
+}
+
 /* La mention « Leaflet » reste visible au-dessus du plan de ligne. */
 .map :global(.leaflet-bottom) {
   bottom: var(--plan-height);

@@ -2,7 +2,7 @@ import { latLngBounds } from 'leaflet';
 import type { Map as LeafletMap } from 'leaflet';
 import { useEffect, useRef } from 'react';
 import { useMap } from 'react-leaflet';
-import { COLUMN_WIDTH, PLAN_HEIGHT, VIEW_MARGIN } from '../layout';
+import { LEFT_INSET, PLAN_HEIGHT, VIEW_MARGIN } from '../layout';
 import { getPaths } from '../transit/network';
 import type { Line, Station } from '../transit/types';
 import { blockToLatLng } from './coordinates';
@@ -34,7 +34,7 @@ export function MapView({ station, line }: MapViewProps) {
 
 function frameLine(map: LeafletMap, line: Line) {
   map.flyToBounds(latLngBounds(getPaths(line).flat().map(blockToLatLng)), {
-    paddingTopLeft: [COLUMN_WIDTH + VIEW_MARGIN, VIEW_MARGIN],
+    paddingTopLeft: [LEFT_INSET + VIEW_MARGIN, VIEW_MARGIN],
     paddingBottomRight: [VIEW_MARGIN, PLAN_HEIGHT + VIEW_MARGIN],
     maxZoom: LINE_MAX_ZOOM,
     ...getMotion(),

@@ -2,6 +2,7 @@
 import { VIEW_MARGIN } from '../layout';
 import { getFullPaths, getStationSpan, getStopPosition, getTrackPaths } from '../transit/bundles';
 import type { StationSpan } from '../transit/bundles';
+import { toSegments } from '../transit/geometry';
 import type { Segment } from '../transit/geometry';
 import { getStops, lines, stations } from '../transit/network';
 import type { BlockPosition, Line, Station } from '../transit/types';
@@ -198,10 +199,9 @@ function lookAround(
   paths: BlockPosition[][],
 ): Surroundings {
   const scale = getBlockSize(zoom);
-  const tracks = paths.flatMap((path) => {
-    const points = path.map(({ x, z }) => ({ x: x * scale, z: z * scale }));
-    return points.slice(1).map((to, index) => ({ from: points[index], to }));
-  });
+  const tracks = paths.flatMap((path) =>
+    toSegments(path.map(({ x, z }) => ({ x: x * scale, z: z * scale }))),
+  );
 
   const bounds = getBounds(markers.map(([, marker]) => marker.box));
   return { zoom, markers: new Map(markers), tracks, frame: enlarge(bounds, VIEW_MARGIN) };

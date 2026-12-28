@@ -7,15 +7,15 @@
   box-sizing: border-box;
   min-width: var(--size);
   height: var(--size);
+  background-color: var(--line-color);
+  color: white;
   font-size: calc(var(--size) * 0.36 + 4.5px);
   font-weight: 700;
   line-height: 1;
-}
 
-.round,
-.square {
-  background-color: var(--line-color);
-  color: var(--line-ink);
+  /* Un fin contour garde le blanc lisible sur les couleurs claires, comme le jaune ou le rose. */
+  -webkit-text-stroke: 2px rgb(0 0 0 / 38%);
+  paint-order: stroke fill;
 }
 
 .round {
@@ -29,9 +29,9 @@
 
 /* L'indice entre deux barres, comme sur les plans de tram. */
 .bars {
-  padding: 0 calc(var(--size) * 0.14);
-  border: solid var(--line-color);
-  border-width: calc(var(--size) * 0.15) 0;
-  background-color: white;
-  color: var(--ink);
+  padding: 0 calc(var(--size) * 0.18);
+  background:
+    linear-gradient(white 0 0) 0 10% / 100% calc(var(--size) * 0.08) no-repeat,
+    linear-gradient(white 0 0) 0 90% / 100% calc(var(--size) * 0.08) no-repeat,
+    var(--line-color);
 }

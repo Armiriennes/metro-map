@@ -1,14 +1,18 @@
-import { groupByMode } from './modes';
+import { compareModes, groupByMode } from './modes';
 import { getStopsOn } from './network';
 import type { Line, Station, TrackNode } from './types';
 
 /** Plan d'une ligne, lu de gauche à droite. */
 export interface LinePlan {
+  /** Tracé principal, dans le sens du plan. */
+  path: TrackNode[];
   stops: Station[];
   branches: PlanBranch[];
 }
 
 export interface PlanBranch {
+  /** Tracé de l'embranchement, de la jonction au terminus. */
+  path: TrackNode[];
   /** Arrêts propres à l'embranchement, du plus proche de la jonction au terminus. */
   stops: Station[];
   /** Rang de la jonction dans le tracé principal, pour ordonner plusieurs embranchements. */
@@ -51,7 +55,16 @@ export function getTermini(line: Line): { left: Station[]; right: Station[] } {
   };
 }
 
-/** Correspondances d'un arrêt : d'abord celles de la station, puis celles qui demandent de marcher. */
+/** « Nationale SNCA ⇔ Le Mas d'Herdix / Stronghold » pour une ligne qui se divise. */
+export function describeTermini(line: Line): string {
+  const { left, right } = getTermini(line);
+  return [left, right]
+    .filter((side) => side.length > 0)
+    .map((side) => side.map((station) => station.name).join(' / '))
+    .join(' ⇔ ');
+}
+
+/** Correspondances d'un arrêt, toujours dans l'ordre des modes. Celles à pied suivent les autres. */
 export function getTransfers(station: Station, current: Line): TransferGroup[] {
   const direct = station.lines.filter((line) => line !== current);
   const nearby = station.walkingTransfer?.lines ?? [];
@@ -60,11 +73,12 @@ export function getTransfers(station: Station, current: Line): TransferGroup[] {
   return [
     ...groupByMode(direct).map((group) => ({ ...group, onFoot: false })),
     ...groupByMode(onFoot).map((group) => ({ ...group, onFoot: true })),
-  ];
+  ].sort(compareModes);
 }
 
 function readPath(line: Line, path: TrackNode[]): LinePlan {
   return {
+    path,
     stops: getStopsOn(path, line),
     branches: line.branches
       .flatMap((branch) => readBranch(line, path, branch) ?? [])
@@ -82,8 +96,10 @@ function readBranch(line: Line, path: TrackNode[], branch: TrackNode[]): PlanBra
   // S'il partage un bout de voie avec la ligne principale, ce tronc commun dit d'où viennent les trains.
   const trunk = firstOwn > 1 ? path.indexOf(outward[firstOwn - 2]) : -1;
 
+  const own = outward.slice(firstOwn);
   return {
-    stops: getStopsOn(outward.slice(firstOwn), line),
+    path: [path[junction], ...own],
+    stops: getStopsOn(own, line),
     junction,
     stopsBefore: getStopsOn(path.slice(0, junction + 1), line).length,
     side: trunk > junction ? 'left' : 'right',

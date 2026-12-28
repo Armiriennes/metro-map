@@ -5,50 +5,71 @@ export interface TransportMode {
   label: string;
   /** Logo placé devant la pastille de la ligne. */
   logo?: 'M' | 'RER' | 'TGV';
-  /** Forme de la pastille. « bars » : l'indice est entre deux barres, comme pour les trams. */
+  /** Forme de la pastille. « bars » : deux barres encadrent l'indice, comme pour les trams. */
   badge: 'round' | 'square' | 'bars';
-  /** Trait sur la carte. */
-  track: 'solid' | 'hollow' | 'dotted' | 'dashed';
+  /** Trait sur la carte. « rail » : une bande à tirets blancs, comme une voie ferrée. */
+  track: 'solid' | 'rail' | 'hollow' | 'dashed';
+  /** Épaisseur du trait par rapport à une ligne de métro. */
+  width: number;
+  /** Vitesse en blocs par seconde, pour estimer le temps de parcours. */
+  speed: number;
   /** Raccourcit le nom de la ligne pour qu'il tienne dans la pastille. */
   shorten?: (lineName: string) => string;
 }
 
-const CABLE: TransportMode = { label: 'Câble', badge: 'square', track: 'dashed' };
+const MINECART_SPEED = 8;
+
+const CABLE: TransportMode = {
+  label: 'Câble',
+  badge: 'square',
+  track: 'dashed',
+  width: 1,
+  speed: MINECART_SPEED,
+};
 
 /**
  * Un style par mode de transport, indexé par le champ « type » de lines.json.
- * L'ordre de la table est celui de l'affichage. Pour ajouter un mode, il suffit d'une entrée.
+ * L'ordre de la table est celui de tout l'affichage : listes, correspondances, et traits sur la
+ * carte, où les premiers passent par-dessus les suivants. Pour ajouter un mode, il suffit d'une entrée.
  */
 const MODES: Record<string, TransportMode | undefined> = {
-  Metro: {
-    label: 'Métro',
-    logo: 'M',
-    badge: 'round',
-    track: 'solid',
-    // « M1 bis » devient « 1b ».
-    shorten: (name) => name.replace(/^M\s*/i, '').replace(/\s*bis$/i, 'b'),
+  TGV: {
+    label: 'TGV',
+    logo: 'TGV',
+    badge: 'square',
+    track: 'rail',
+    width: 1.6,
+    speed: 73,
+    shorten: (name) => name.replace(/^LGV\s*/i, ''),
   },
   RER: {
     label: 'RER',
     logo: 'RER',
     badge: 'square',
-    track: 'dotted',
+    track: 'solid',
+    width: 1.6,
+    speed: 40,
     shorten: (name) => name.replace(/^RER\s*/i, ''),
   },
-  TGV: {
-    label: 'TGV',
-    logo: 'TGV',
-    badge: 'square',
-    track: 'dotted',
-    shorten: (name) => name.replace(/^LGV\s*/i, ''),
+  Metro: {
+    label: 'Métro',
+    logo: 'M',
+    badge: 'round',
+    track: 'solid',
+    width: 1,
+    speed: MINECART_SPEED,
+    // « M1 bis » devient « 1b ».
+    shorten: (name) => name.replace(/^M\s*/i, '').replace(/\s*bis$/i, 'b'),
   },
   Telecabine: CABLE,
   Funiculaire: CABLE,
-  Tram: { label: 'Tram', badge: 'bars', track: 'hollow' },
+  Tram: { label: 'Tram', badge: 'bars', track: 'hollow', width: 1, speed: MINECART_SPEED },
 };
 
 export function getMode(type: string): TransportMode {
-  return MODES[type] ?? { label: type, badge: 'square', track: 'solid' };
+  return (
+    MODES[type] ?? { label: type, badge: 'square', track: 'solid', width: 1, speed: MINECART_SPEED }
+  );
 }
 
 const DISPLAY_ORDER = Object.values(MODES).map((mode) => mode?.label);
@@ -58,9 +79,16 @@ const collator = new Intl.Collator('fr', { numeric: true });
 
 type Labelled = Pick<Line, 'label' | 'mode'>;
 
-/** Range des lignes par mode, dans l'ordre de la table, puis par indice. */
+/** Range des éléments par mode, dans l'ordre de la table. Un mode inconnu passe en dernier. */
+export function compareModes(a: { label: string }, b: { label: string }): number {
+  return getRank(a.label) - getRank(b.label);
+}
+
+/** Range des lignes par mode, puis par indice. */
 export function sortLines<T extends Labelled>(lines: T[]): T[] {
-  return [...lines].sort((a, b) => getRank(a) - getRank(b) || collator.compare(a.label, b.label));
+  return [...lines].sort(
+    (a, b) => compareModes(a.mode, b.mode) || collator.compare(a.label, b.label),
+  );
 }
 
 export function groupByMode<T extends Labelled>(lines: T[]) {
@@ -71,8 +99,7 @@ export function groupByMode<T extends Labelled>(lines: T[]) {
   return [...groups].map(([label, lines]) => ({ label, logo: lines[0].mode.logo, lines }));
 }
 
-/** Un mode absent de la table passe en dernier. */
-function getRank({ mode }: Labelled): number {
-  const index = DISPLAY_ORDER.indexOf(mode.label);
+function getRank(modeLabel: string): number {
+  const index = DISPLAY_ORDER.indexOf(modeLabel);
   return index === -1 ? DISPLAY_ORDER.length : index;
 }
