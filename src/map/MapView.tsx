@@ -8,6 +8,7 @@ import type { Trip } from '../transit/trips';
 import type { BlockPosition, Line, Station } from '../transit/types';
 import { blockToLatLng } from './coordinates';
 import { getFreeArea } from './freeArea';
+import { flyToFreeArea, getMotion } from './view';
 
 const FRAME_MAX_ZOOM = 6;
 const STATION_MIN_ZOOM = 5;
@@ -53,17 +54,8 @@ function frame(map: LeafletMap, positions: BlockPosition[], bottomInset = 0) {
 
 /** Ne bouge la carte que si la station est cachée par un panneau, hors de l'écran ou trop près du bord. */
 function revealStation(map: LeafletMap, station: Station, isPlanOpen: boolean) {
-  const position = blockToLatLng(station);
-  const freeArea = getFreeArea(map, isPlanOpen, VIEW_MARGIN);
-  if (freeArea.contains(map.latLngToContainerPoint(position))) return;
+  const point = map.latLngToContainerPoint(blockToLatLng(station));
+  if (getFreeArea(map, isPlanOpen, VIEW_MARGIN).contains(point)) return;
 
-  const zoom = Math.max(map.getZoom(), STATION_MIN_ZOOM);
-  const shift = freeArea.getCenter().subtract(map.getSize().divideBy(2));
-  map.flyTo(map.unproject(map.project(position, zoom).subtract(shift), zoom), zoom, getMotion());
-}
-
-/** Respecte le réglage du système « réduire les animations ». */
-function getMotion() {
-  const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return isReduced ? { animate: false } : { duration: 0.6 };
+  flyToFreeArea(map, station, Math.max(map.getZoom(), STATION_MIN_ZOOM), isPlanOpen);
 }

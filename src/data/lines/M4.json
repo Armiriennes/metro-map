@@ -1,0 +1,10 @@
+{
+  "id": 6,
+  "name": "M4",
+  "type": "Metro",
+  "hex": "8400FF",
+  "thickness": 5,
+  "style": "solid",
+  "visible": 1,
+  "nodes": [13, 81, 202, 82, 83, 17, 84, 85, 235, 86, 88, 89, 90, 203]
+}

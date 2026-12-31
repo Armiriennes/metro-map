@@ -1,0 +1,54 @@
+/* Un point sans surface, au centre de la tête : le reste est placé autour. */
+.player {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Leaflet met tous les <svg> de la carte au premier plan : ici, la tête passe devant. */
+.player .pointer {
+  z-index: 0;
+}
+
+.pointer {
+  position: absolute;
+  width: 40px;
+  max-width: none;
+  height: 40px;
+  translate: -50% -50%;
+  fill: var(--accent);
+  stroke: white;
+  stroke-linejoin: round;
+  stroke-width: 2px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 40%));
+}
+
+.head {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+/* Au-dessus de la pointe quand elle est tournée vers le nord. */
+.name {
+  position: absolute;
+  bottom: 22px;
+  display: flex;
+  gap: 6px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background-color: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.name strong {
+  font-weight: 600;
+}
+
+.player[data-followed='true'] .name {
+  background-color: var(--accent);
+  color: white;
+}

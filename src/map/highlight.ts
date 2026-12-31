@@ -1,7 +1,8 @@
 /** Ce qui ressort sur la carte, par-dessus le reste du réseau : la ligne ouverte ou le trajet choisi. */
-import { getFullPaths, getPartialPath, getStationSpan, getStopPosition } from '../transit/bundles';
+import { getStationPosition, getStationSpan, getStopPosition, ONE_LANE } from '../transit/bundles';
 import type { StationSpan } from '../transit/bundles';
 import { getStops } from '../transit/network';
+import { getFullPaths, getPartialPath } from '../transit/tracks';
 import type { Trip, TripEnds } from '../transit/trips';
 import type { BlockPosition, Line, Station } from '../transit/types';
 
@@ -25,8 +26,6 @@ export interface HighlightedStop {
   span: StationSpan;
 }
 
-const ONE_LANE: StationSpan = { lanes: 0, angle: 0 };
-
 export function highlightLine(line: Line, laneSize: number): Highlight {
   return {
     tracks: [{ line, paths: getFullPaths(line, laneSize) }],
@@ -43,9 +42,9 @@ export function highlightTrip(ends: TripEnds, trip: Trip | null, laneSize: numbe
   );
   const stops = [
     ...passed,
-    ...legs.slice(1).map(({ from }) => toHub(from, 'transfer')),
-    ...(ends.from ? [toHub(ends.from, 'departure')] : []),
-    ...(ends.to ? [toHub(ends.to, 'arrival')] : []),
+    ...legs.slice(1).map(({ from }) => toHub(from, 'transfer', laneSize)),
+    ...(ends.from ? [toHub(ends.from, 'departure', laneSize)] : []),
+    ...(ends.to ? [toHub(ends.to, 'arrival', laneSize)] : []),
   ];
 
   return {
@@ -63,6 +62,7 @@ function toStop(station: Station, line: Line, laneSize: number): HighlightedStop
   return { station, role: 'stop', position, span: ONE_LANE };
 }
 
-function toHub(station: Station, role: HighlightedStop['role']): HighlightedStop {
-  return { station, role, position: station, span: getStationSpan(station) };
+function toHub(station: Station, role: HighlightedStop['role'], laneSize: number): HighlightedStop {
+  const position = getStationPosition(station, laneSize);
+  return { station, role, position, span: getStationSpan(station) };
 }

@@ -1,13 +1,14 @@
 /** Ordre des lignes sur une voie partagée. */
 import { getTurnAngle } from './geometry';
 import { getPaths, isStation } from './network';
-import type { Line, TrackNode } from './types';
+import type { Line, Station, TrackNode } from './types';
 
 /**
  * Compare deux lignes sur un tronçon commun, lu de `from` vers `to` : négatif si `a` passe à gauche.
  *
  * Chaque ligne se place du côté où elle quittera l'autre, à chaque bout de leur parcours commun.
- * Si les deux bouts se contredisent, elles doivent se croiser : on le fait dans une station.
+ * Si les deux bouts se contredisent, elles doivent se croiser : on le fait dans une station, sous
+ * la pastille, si possible là où les deux s'arrêtent.
  */
 export function compareLines(a: Line, b: Line, from: TrackNode, to: TrackNode): number {
   // Toujours le même calcul, quel que soit l'ordre dans lequel le tri présente les lignes.
@@ -24,7 +25,8 @@ export function compareLines(a: Line, b: Line, from: TrackNode, to: TrackNode): 
   const atStart = -getSplitSide(a, b, run[1], run[0]);
   const atEnd = getSplitSide(a, b, run[run.length - 2], run[run.length - 1]);
   const mustCross = atStart !== 0 && atEnd !== 0 && atStart !== atEnd;
-  const isBeforeCrossing = Math.min(run.indexOf(from), run.indexOf(to)) < getCrossingIndex(run);
+  const isBeforeCrossing =
+    Math.min(run.indexOf(from), run.indexOf(to)) < getCrossingIndex(run, a, b);
 
   const side = mustCross && isBeforeCrossing ? atStart : atEnd || atStart || -1;
   return isReversed ? -side : side;
@@ -52,11 +54,17 @@ function getSplitSide(a: Line, b: Line, from: TrackNode, to: TrackNode): number 
   return Math.sign(Math.round((getTurn(a) - getTurn(b)) * 1000));
 }
 
-/** Station du parcours commun la plus proche de son milieu. */
-function getCrossingIndex(run: TrackNode[]): number {
+/** Place, dans le parcours commun, de la station où les deux lignes se croisent : la plus centrale. */
+function getCrossingIndex(run: TrackNode[], a: Line, b: Line): number {
   const middle = run.length / 2;
-  const candidates = run.flatMap((node, index) => (isStation(node) ? index : []));
-  return candidates.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle)).at(0) ?? 0;
+  const findNearest = (isAccepted: (station: Station) => boolean) =>
+    run
+      .flatMap((node, index) => (isStation(node) && isAccepted(node) ? index : []))
+      .sort((one, other) => Math.abs(one - middle) - Math.abs(other - middle))
+      .at(0);
+
+  const isServedByBoth = ({ lines }: Station) => lines.includes(a) && lines.includes(b);
+  return findNearest(isServedByBoth) ?? findNearest(() => true) ?? 0;
 }
 
 function getNextNode(line: Line, previous: TrackNode, current: TrackNode): TrackNode | undefined {

@@ -1,10 +1,11 @@
 /** Place les noms des stations autour de leur pastille, là où ils gênent le moins. */
 import { VIEW_MARGIN } from '../layout';
-import { getStationSpan, getTrackPaths } from '../transit/bundles';
+import { getStationPosition, getStationSpan } from '../transit/bundles';
 import type { StationSpan } from '../transit/bundles';
 import { toSegments } from '../transit/geometry';
 import type { Segment } from '../transit/geometry';
 import { lines, stations } from '../transit/network';
+import { getDetourPositions, getTrackPaths } from '../transit/tracks';
 import type { BlockPosition, Station } from '../transit/types';
 import { estimateTextWidth } from '../ui/textWidth';
 import { enlarge, getBounds, getLengthInside, isNear, isOverlapping } from './box';
@@ -28,6 +29,8 @@ interface Marker {
   x: number;
   y: number;
   box: Box;
+  /** La pastille et les lignes qui la contournent : le nom se place autour, pour ne pas les cacher. */
+  outline: Box;
 }
 
 /** Ce que les noms évitent de cacher. */
@@ -122,7 +125,7 @@ function placeLabels(
   maxCost: number,
   placed: Labels = new Map(),
 ): Labels {
-  const labels = new Map(placed);
+  let labels = new Map(placed);
   const waiting = named
     .filter((station) => !placed.has(station))
     .sort((a, b) => b.lines.length - a.lines.length);
@@ -131,14 +134,35 @@ function placeLabels(
     const { label, cost } = findBestPlace(station, around, labels);
     if (cost <= maxCost) labels.set(station, label);
   }
+  // Un nom qui n'a pas trouvé de place en demande une à ses voisins.
+  for (const station of waiting.filter((station) => !labels.has(station))) {
+    labels = makeRoom(station, around, maxCost, labels) ?? labels;
+  }
   return labels;
 }
 
+/** Ajoute un nom en déplaçant un voisin, si l'échange ne gêne pas plus que ce que l'on accepte d'un nom. */
+function makeRoom(station: Station, around: Surroundings, maxCost: number, placed: Labels) {
+  const area = getBounds(getPlaces(station, getMarker(station, around)));
+  const neighbours = [...placed].filter(([, { box }]) => isOverlapping(box, area));
+
+  for (const [neighbour] of neighbours) {
+    const labels = new Map(placed);
+    labels.delete(neighbour);
+    const before = findBestPlace(neighbour, around, labels);
+
+    const added = findBestPlace(station, around, labels);
+    labels.set(station, added.label);
+    const moved = findBestPlace(neighbour, around, labels);
+    labels.set(neighbour, moved.label);
+
+    if (added.cost + moved.cost - before.cost <= maxCost) return labels;
+  }
+}
+
 function findBestPlace(station: Station, around: Surroundings, placed: Labels) {
-  // La station choisie peut être en dehors de ce qui ressort.
-  const marker =
-    around.markers.get(station) ?? createMarker(around.zoom, station, getStationSpan(station));
-  const places = getPlaces(station, marker.box);
+  const marker = getMarker(station, around);
+  const places = getPlaces(station, marker);
 
   // Seul le voisinage compte : le trier d'abord évite de comparer chaque place à toute la carte.
   const area = enlarge(getBounds(places), TOO_CLOSE);
@@ -151,6 +175,11 @@ function findBestPlace(station: Station, around: Surroundings, placed: Labels) {
     .map((box, rank) => ({ box, cost: rank + getCost(box, obstacles, tracks, around.frame) }))
     .reduce((best, place) => (place.cost < best.cost ? place : best));
   return { label: { left: box.left - marker.x, top: box.top - marker.y, box }, cost };
+}
+
+/** La station choisie peut être en dehors de ce qui ressort : on lui crée alors sa pastille. */
+function getMarker(station: Station, { markers, zoom }: Surroundings): Marker {
+  return markers.get(station) ?? createStationMarker(zoom, station);
 }
 
 function getCost(
@@ -173,14 +202,14 @@ function getCost(
 }
 
 /** Places possibles autour de la pastille, de la plus naturelle à la moins naturelle. */
-function getPlaces({ name }: Station, marker: Box): Box[] {
+function getPlaces({ name }: Station, { x, y, outline }: Marker): Box[] {
   const width = estimateTextWidth(name, FONT_SIZE) + 2 * PADDING;
-  const middle = (marker.top + marker.bottom - LABEL_HEIGHT) / 2;
-  const center = (marker.left + marker.right - width) / 2;
-  const toRight = marker.right + 3;
-  const toLeft = marker.left - 3 - width;
-  const above = marker.top - LABEL_HEIGHT;
-  const below = marker.bottom;
+  const middle = y - LABEL_HEIGHT / 2;
+  const center = x - width / 2;
+  const toRight = outline.right + 3;
+  const toLeft = outline.left - 3 - width;
+  const above = outline.top - LABEL_HEIGHT;
+  const below = outline.bottom;
 
   return [
     [toRight, middle],
@@ -200,7 +229,7 @@ function lookAroundNetwork(zoom: number): Surroundings {
   const laneSize = getLaneSize(zoom);
   const markers = stations.map((station): [Station, Marker] => [
     station,
-    createMarker(zoom, station, getStationSpan(station)),
+    createStationMarker(zoom, station),
   ]);
   const paths = lines.flatMap((line) => getTrackPaths(line, laneSize));
   return lookAround(zoom, markers, paths);
@@ -243,6 +272,21 @@ function lookAround(
   return { zoom, markers: new Map(markers), tracks };
 }
 
+function createStationMarker(zoom: number, station: Station): Marker {
+  const laneSize = getLaneSize(zoom);
+  const marker = createMarker(zoom, getStationPosition(station, laneSize), getStationSpan(station));
+  const detours = getDetourPositions(station, laneSize).map(({ x, z }): Box =>
+    enlarge(toPoint(x, z, zoom), getLaneWidth(zoom) / 2),
+  );
+  return { ...marker, outline: getBounds([marker.box, ...detours]) };
+}
+
+/** Un point de la carte, en pixels, comme une boîte sans épaisseur. */
+function toPoint(x: number, z: number, zoom: number): Box {
+  const [left, top] = [x * getBlockSize(zoom), z * getBlockSize(zoom)];
+  return { left, top, right: left, bottom: top };
+}
+
 function createMarker(
   zoom: number,
   position: BlockPosition,
@@ -262,5 +306,5 @@ function createMarker(
     right: x + halfWidth,
     bottom: y + halfHeight,
   };
-  return { x, y, box };
+  return { x, y, box, outline: box };
 }

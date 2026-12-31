@@ -65,6 +65,16 @@ export function TripIcon() {
   );
 }
 
+/** Viseur : suivre un joueur. */
+export function TargetIcon() {
+  return (
+    <Icon viewBox="0 0 16 16" width={14}>
+      <circle cx="8" cy="8" r="4.5" />
+      <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
+    </Icon>
+  );
+}
+
 export function SwapIcon() {
   return (
     <Icon viewBox="0 0 16 18" width={14}>

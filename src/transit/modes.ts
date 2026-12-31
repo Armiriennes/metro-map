@@ -11,7 +11,7 @@ export interface TransportMode {
   track: 'solid' | 'rail' | 'hollow' | 'dashed';
   /** Épaisseur du trait par rapport à une ligne de métro. */
   width: number;
-  /** Vitesse en blocs par seconde, pour estimer le temps de parcours. */
+  /** Vitesse moyenne en blocs par seconde, pour estimer le temps de parcours. */
   speed: number;
   /**
    * Vrai pour un mode lent, qui ne dessert que ses propres arrêts. Un itinéraire ne le prend qu'au
@@ -24,6 +24,13 @@ export interface TransportMode {
 
 const MINECART_SPEED = 8;
 
+/**
+ * Vitesse maximale d'un bateau, sur de la glace bleue. Il ne l'atteint qu'en ligne droite : en
+ * moyenne, un TGV en fait la moitié. Un RER en fait le quart, car il glisse sur de la glace
+ * compactée, plus lente, et ses gares et ses virages sont plus proches.
+ */
+const BOAT_SPEED = 73;
+
 const CABLE: TransportMode = {
   label: 'Câble',
   badge: 'square',
@@ -33,7 +40,7 @@ const CABLE: TransportMode = {
 };
 
 /**
- * Un style par mode de transport, indexé par le champ « type » de lines.json.
+ * Un style par mode de transport, indexé par le champ « type » des lignes.
  * L'ordre de la table est celui de tout l'affichage : listes, correspondances, et traits sur la
  * carte, où les premiers passent par-dessus les suivants. Pour ajouter un mode, il suffit d'une entrée.
  */
@@ -44,7 +51,7 @@ const MODES: Record<string, TransportMode | undefined> = {
     badge: 'square',
     track: 'rail',
     width: 1.6,
-    speed: 73,
+    speed: BOAT_SPEED / 2,
     shorten: (name) => name.replace(/^LGV\s*/i, ''),
   },
   RER: {
@@ -53,7 +60,7 @@ const MODES: Record<string, TransportMode | undefined> = {
     badge: 'square',
     track: 'solid',
     width: 1.6,
-    speed: 40,
+    speed: BOAT_SPEED / 4,
     shorten: (name) => name.replace(/^RER\s*/i, ''),
   },
   Metro: {

@@ -1,0 +1,8 @@
+.head {
+  flex: none;
+  /* Tailwind limite les images à la largeur de leur parent, or un calque de carte a une largeur nulle. */
+  max-width: none;
+  border-radius: 3px;
+  background-color: var(--border-soft);
+  image-rendering: pixelated;
+}

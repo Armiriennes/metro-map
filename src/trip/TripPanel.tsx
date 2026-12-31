@@ -62,7 +62,7 @@ export function TripPanel({
       {trip && (
         <>
           <TripList trips={trips} selected={trip} onSelect={onSelectTrip} />
-          <div className={styles.scroller}>
+          <div className={styles.steps}>
             <TripSteps
               trip={trip}
               activeLine={activeLine}

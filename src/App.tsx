@@ -4,8 +4,10 @@ import { LinesCard } from './column/LinesCard';
 import { SearchBox } from './column/SearchBox';
 import { StationPanel } from './column/StationPanel';
 import { COLUMN_WIDTH, PANEL_MARGIN, PLAN_HEIGHT } from './layout';
+import { SHOW_PLAYERS } from './config';
 import { MetroMap } from './map/MetroMap';
 import { LinePlanPanel } from './plan/LinePlanPanel';
+import { PlayersCard } from './players/PlayersCard';
 import { FoldedTrip } from './trip/FoldedTrip';
 import { TripPanel } from './trip/TripPanel';
 import { useTrips } from './trip/useTrips';
@@ -13,11 +15,14 @@ import { useStoredFlag } from './ui/useStoredFlag';
 import { usePanels } from './usePanels';
 
 export function App() {
-  const { station, line, tripEnds, ...panels } = usePanels();
+  const { station, line, tripEnds, followed, ...panels } = usePanels();
+  const [areLinesShown, setAreLinesShown] = useStoredFlag('lignes', true);
   const [areNamesShown, setAreNamesShown] = useStoredFlag('noms-des-stations', true);
+  const [arePlayersShown, setArePlayersShown] = useStoredFlag('joueurs', true);
   const [isAccessibleOnly, setIsAccessibleOnly] = useStoredFlag('stations-accessibles', false);
   const { trips, trip, selectTrip } = useTrips(tripEnds, isAccessibleOnly);
 
+  const isSharingColumn = station !== null || tripEnds !== null;
   const layout = {
     '--column-width': `${COLUMN_WIDTH}px`,
     '--panel-margin': `${PANEL_MARGIN}px`,
@@ -31,11 +36,15 @@ export function App() {
         line={line}
         tripEnds={tripEnds}
         trip={trip}
+        areLinesShown={areLinesShown}
         areNamesShown={areNamesShown}
+        arePlayersShown={SHOW_PLAYERS && arePlayersShown}
         isAccessibleOnly={tripEnds !== null && isAccessibleOnly}
+        followed={followed}
         onSelectStation={panels.selectStation}
         onSelectLine={panels.openLine}
         onBackgroundClick={panels.closeStation}
+        onStopFollowing={panels.stopFollowing}
       />
 
       <div className={styles.column}>
@@ -63,11 +72,26 @@ export function App() {
 
         <LinesCard
           activeLine={line}
-          isSharingColumn={station !== null || tripEnds !== null}
+          isSharingColumn={isSharingColumn}
+          areLinesShown={areLinesShown}
           areNamesShown={areNamesShown}
           onSelectLine={panels.openLine}
+          onToggleLines={setAreLinesShown}
           onToggleNames={setAreNamesShown}
         />
+
+        {SHOW_PLAYERS && (
+          <PlayersCard
+            isSharingColumn={isSharingColumn}
+            arePlayersShown={arePlayersShown}
+            followed={followed}
+            onTogglePlayers={(areShown) => {
+              setArePlayersShown(areShown);
+              panels.stopFollowing();
+            }}
+            onFollow={panels.follow}
+          />
+        )}
 
         {station && (
           <StationPanel

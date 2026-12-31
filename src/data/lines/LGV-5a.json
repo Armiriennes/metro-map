@@ -1,0 +1,10 @@
+{
+  "id": 25,
+  "name": "LGV 5a",
+  "type": "TGV",
+  "hex": "1A1A1A",
+  "thickness": 7,
+  "style": "dotted",
+  "visible": 1,
+  "nodes": [170, 171, 174, 113]
+}

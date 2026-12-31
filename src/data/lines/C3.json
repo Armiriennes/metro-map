@@ -1,0 +1,10 @@
+{
+  "id": 13,
+  "name": "C3",
+  "type": "Telecabine",
+  "hex": "FDBAFF",
+  "thickness": 5,
+  "style": "dashed",
+  "visible": 1,
+  "nodes": [149, 150]
+}

@@ -1,0 +1,10 @@
+{
+  "id": 31,
+  "name": "RER Ca",
+  "type": "RER",
+  "hex": "E80000",
+  "thickness": 7,
+  "style": "dotted",
+  "visible": 1,
+  "nodes": [207, 209, 194, 195, 24]
+}

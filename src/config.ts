@@ -1,12 +1,9 @@
 /** Réglages de la carte. Ce qui dépend du serveur vient du fichier .env. */
 
-/** En développement, vite.config.ts relaie /tiles : le navigateur bloquerait sinon la lecture des joueurs. */
-const MAP_URL = import.meta.env.DEV ? '' : import.meta.env.VITE_MAP_URL;
-
 /** Nom du monde dans squaremap : celui du dossier des tuiles et du champ « world » des joueurs. */
 export const WORLD_NAME = import.meta.env.VITE_WORLD_MAP_NAME;
 
-export const TILES_URL = `${MAP_URL}/tiles/${WORLD_NAME}/{z}/{x}_{y}.png`;
+export const TILES_URL = `${import.meta.env.VITE_MAP_URL}/tiles/${WORLD_NAME}/{z}/{x}_{y}.png`;
 
 /**
  * squaremap fournit des images de 512 px, du niveau 0 au niveau 3.
@@ -29,5 +26,6 @@ export const MAX_ZOOM = 10;
 export const WORLD_BORDER = 8000;
 
 export const SHOW_PLAYERS = import.meta.env.VITE_SHOW_PLAYERS === 'true';
-export const PLAYERS_URL = `${MAP_URL}/tiles/players.json`;
+/** squaremap n'autorise pas un autre site à lire les joueurs : server/players.php fait le relais. */
+export const PLAYERS_URL = '/players.php';
 export const PLAYERS_REFRESH_MS = 1000;

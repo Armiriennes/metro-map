@@ -2,7 +2,7 @@ import type { LatLng, LeafletMouseEvent, Point } from 'leaflet';
 import { memo, useEffect, useState } from 'react';
 import { Pane, Popup, useMap, useMapEvents } from 'react-leaflet';
 import { LEFT_INSET, PANEL_MARGIN, PLAN_HEIGHT } from '../layout';
-import { getFullPaths } from '../transit/bundles';
+import { getFullPaths } from '../transit/tracks';
 import type { Line } from '../transit/types';
 import { LineTitle } from '../ui/LineTitle';
 import { latLngToPosition } from './coordinates';
@@ -13,6 +13,8 @@ import { Tracks } from './Tracks';
 import { useZoom } from './useZoom';
 
 interface LinePickerProps {
+  /** Faux quand les lignes sont cachées : il n'y a alors rien à viser. */
+  isEnabled: boolean;
   onSelectLine: (line: Line) => void;
   /** Clic sur la carte, loin de toute ligne et de toute station. */
   onBackgroundClick: () => void;
@@ -22,7 +24,7 @@ interface LinePickerProps {
  * Rend les lignes cliquables. La plus proche du curseur ressort et montre ses terminus.
  * Si plusieurs lignes ne font qu'un trait à cet endroit, un clic propose de choisir.
  */
-export function LinePicker({ onSelectLine, onBackgroundClick }: LinePickerProps) {
+export function LinePicker({ isEnabled, onSelectLine, onBackgroundClick }: LinePickerProps) {
   const map = useMap();
   const zoom = useZoom();
   const [hovered, setHovered] = useState<{ lines: Line[]; at: Point } | null>(null);
@@ -30,7 +32,8 @@ export function LinePicker({ onSelectLine, onBackgroundClick }: LinePickerProps)
   const isHovering = hovered !== null;
 
   function getLinesUnder({ latlng, originalEvent }: LeafletMouseEvent): Line[] {
-    return isAboveMap(originalEvent) ? [] : pickLines(latLngToPosition(latlng), zoom);
+    if (!isEnabled || isAboveMap(originalEvent)) return [];
+    return pickLines(latLngToPosition(latlng), zoom);
   }
 
   useMapEvents({

@@ -1,0 +1,10 @@
+{
+  "id": 3,
+  "name": "M2",
+  "type": "Metro",
+  "hex": "FF7700",
+  "thickness": 5,
+  "style": "solid",
+  "visible": 1,
+  "nodes": [201, 42, 41, 40, 39, 38, 11, 12, 13, 35, 36, 37]
+}

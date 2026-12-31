@@ -1,9 +1,10 @@
 /** Retrouve la ligne qui passe sous le curseur. */
-import { getFullPaths, isSameTrack } from '../transit/bundles';
+import { isSameTrack } from '../transit/bundles';
 import { getDistanceTo, toSegments } from '../transit/geometry';
 import type { Segment } from '../transit/geometry';
 import { sortLines } from '../transit/modes';
 import { lines } from '../transit/network';
+import { getFullPaths } from '../transit/tracks';
 import type { BlockPosition, Line } from '../transit/types';
 import { getBlockSize } from './coordinates';
 import { getLaneSize, getTrackWidth } from './scale';

@@ -4,17 +4,20 @@ import styles from './Switch.module.css';
 interface SwitchProps {
   isOn: boolean;
   onChange: (isOn: boolean) => void;
-  /** Le libellé. */
-  children: ReactNode;
+  /** Nom de l'interrupteur, quand son libellé n'est pas affiché. */
+  label?: string;
+  /** Libellé affiché. */
+  children?: ReactNode;
 }
 
-/** Interrupteur, avec son libellé. */
-export function Switch({ isOn, onChange, children }: SwitchProps) {
+export function Switch({ isOn, onChange, label, children }: SwitchProps) {
   return (
     <button
       className={styles.switch}
       role="switch"
       aria-checked={isOn}
+      aria-label={label}
+      title={label}
       onClick={() => onChange(!isOn)}
     >
       {children}

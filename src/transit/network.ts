@@ -2,32 +2,19 @@
  * Le réseau, construit une seule fois à partir des JSON.
  * Tout ce qui est propre au format des fichiers (0/1, noms de champs) s'arrête ici.
  */
-import lineRecords from '../data/lines.json';
 import nodeRecords from '../data/nodes.json';
+import type { LineRecord, NodeRecord } from '../data/records';
 import { getReadableInk } from './colors';
 import { getMode, sortLines } from './modes';
 import type { Line, Station, TrackNode } from './types';
 
-interface NodeRecord extends TrackNode {
-  isStation: number;
-  name?: string;
-  lines?: number[];
-  isAccessible?: number;
-  isPedestrianLinked?: number;
-  PedestrianLinksToNode?: number;
-}
-
-interface LineRecord {
-  id: number;
-  name: string;
-  type: string;
-  nodes: number[];
-  hex: string;
-}
-
-// Annotations plutôt que « as » : la compilation échoue si une entrée des JSON est mal formée.
+// Une annotation plutôt que « as » : la compilation échoue si un nœud est mal formé.
 const nodeData: NodeRecord[] = nodeRecords;
-const lineData: LineRecord[] = lineRecords;
+
+// Tous les fichiers du dossier. Rangées par id, les nouvelles lignes passent après les autres.
+const lineData = Object.values(
+  import.meta.glob<LineRecord>('../data/lines/*.json', { eager: true, import: 'default' }),
+).sort((a, b) => a.id - b.id);
 
 const nodesById = new Map(nodeData.map((record) => [record.id, toNode(record)]));
 const linesByRecordId = new Map<number, Line>();
@@ -101,10 +88,6 @@ function findMainLine({ name, type }: LineRecord): LineRecord | undefined {
   return lineData.find((other) => other.type === type && other.name === mainName);
 }
 
-function toPath({ name, nodes }: LineRecord): TrackNode[] {
-  return nodes.map((id) => {
-    const node = nodesById.get(id);
-    if (!node) throw new Error(`${name} passe par le nœud ${id}, absent de nodes.json`);
-    return node;
-  });
+function toPath({ nodes }: LineRecord): TrackNode[] {
+  return nodes.flatMap((id) => nodesById.get(id) ?? []);
 }

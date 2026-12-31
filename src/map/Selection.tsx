@@ -1,5 +1,5 @@
 import { Pane, useMap } from 'react-leaflet';
-import { getStationSpan } from '../transit/bundles';
+import { getStationPosition, getStationSpan } from '../transit/bundles';
 import type { Trip, TripEnds } from '../transit/trips';
 import type { Line, Station } from '../transit/types';
 import { getFreeArea } from './freeArea';
@@ -71,6 +71,7 @@ export function Selection({ station, line, tripEnds, trip, onSelectStation }: Se
           <StationMarker
             key={station.id}
             station={station}
+            position={getStationPosition(station, getLaneSize(zoom))}
             size={getStationSize(zoom) + EXTRA_STATION_SIZE.selected}
             stretch={getStationSpan(station).lanes * getLaneWidth(zoom)}
             angle={getStationSpan(station).angle}

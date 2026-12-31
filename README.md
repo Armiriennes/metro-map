@@ -20,20 +20,18 @@ npm run dev
 
 ### Afficher les joueurs
 
-Leur position vient du fichier `tiles/players.json` du serveur squaremap. Or squaremap n'autorise pas un autre site à le lire (CORS).
+Leur position vient du fichier `tiles/players.json` du serveur squaremap. Or squaremap n'autorise pas un autre site à le lire (CORS) : le site passe donc par un relais, `/players.php`.
 
-- En développement, il n'y a rien à faire : `vite.config.ts` relaie `/tiles` vers le serveur.
-- En production, le serveur web du site doit faire ce relais. Avec nginx :
+- En développement, `vite.config.ts` joue ce rôle.
+- En production, c'est `server/players.php`. `npm run build` le copie dans `dist/` avec l'adresse du serveur.
 
-  ```nginx
-  location /tiles/ {
-      proxy_pass http://your.server:port;
-  }
-  ```
+L'hébergement doit exécuter du PHP et autoriser les connexions sortantes vers le port de squaremap. Pour vérifier, ouvrir `/players.php` sur le site : la page affiche la liste des joueurs, ou la raison de l'échec.
 
-  Compiler ensuite avec une adresse vide, par exemple grâce à un fichier `.env.production` qui contient `VITE_MAP_URL=`. Les tuiles et les joueurs passent alors par le site.
+Si le relais échoue, la carte fonctionne normalement, mais sans les joueurs.
 
-Sans ce relais, la carte fonctionne normalement, mais sans les joueurs.
+Chaque visiteur interroge le relais une fois par seconde, sauf si son onglet est caché ou s'il a éteint les joueurs.
+
+Les tuiles sont lues directement sur le serveur squaremap. S'il n'est pas en HTTPS, le site doit rester en HTTP : le navigateur bloquerait sinon le fond de carte.
 
 ## Raccourcis
 
@@ -41,8 +39,9 @@ Sans ce relais, la carte fonctionne normalement, mais sans les joueurs.
 | ----------------------- | ---------------------------------------------------------------------- |
 | Clic sur une station    | Ouvrir sa fiche, ou remplir l'itinéraire s'il attend un nom de station |
 | Clic sur une ligne      | Ouvrir son plan                                                        |
+| Clic sur un joueur      | Dans la liste : le suivre, jusqu'à ce que l'on déplace la carte        |
 | `/`                     | Rechercher une station                                                 |
-| Échap                   | Fermer le dernier panneau ouvert                                       |
+| Échap                   | Fermer le dernier panneau ouvert, ou arrêter de suivre un joueur       |
 | Clic droit sur la carte | Copier les coordonnées X et Z du bloc sous la souris                   |
 
 ## Calcul d'itinéraire
@@ -68,45 +67,48 @@ On propose le meilleur trajet de chaque tour : le plus rapide, et ceux avec moin
 ```
 src/
 ├── App.tsx        assemble la carte et les panneaux
-├── usePanels.ts   panneaux ouverts : itinéraire, fiche d'une station, plan d'une ligne
+├── usePanels.ts   ce qui est ouvert : itinéraire, fiche d'une station, plan d'une ligne, joueur suivi
 ├── layout.ts      place prise par les panneaux
 ├── config.ts      adresses, tuiles, zooms, bordure du monde
-├── data/          lines.json et nodes.json
-├── transit/       le réseau : lecture des JSON, modes, voies partagées, plan d'une ligne, recherche, itinéraires
+├── data/          les stations et les virages dans nodes.json, un fichier par ligne dans lines/
+├── transit/       le réseau : lecture des JSON, modes, voies partagées, tracés, plan d'une ligne, recherche, itinéraires
 ├── map/           la carte et ses couches
 ├── column/        colonne de gauche : recherche, liste des lignes, fiche d'une station
 ├── trip/          itinéraire, dans la même colonne : départ et arrivée, trajets proposés, étapes
 ├── plan/          plan d'une ligne, en bas de l'écran
+├── players/       joueurs connectés : lecture, liste, repères sur la carte, suivi
 ├── ui/            pastilles de lignes, icônes, boutons, champ qui trouve une station
 └── assets/        police et photos des stations
 ```
 
-- `transit/` ne dépend ni de React ni de Leaflet. `transit/network.ts` est le seul fichier qui connaît le format des JSON.
+- `transit/` ne dépend ni de React ni de Leaflet. Le format des JSON est décrit dans `data/records.ts`, et seul `transit/network.ts` s'en sert.
 - Chaque composant a son fichier `.module.css` à côté de lui.
 - Ce qui change souvent, comme les coordonnées de la souris, garde son état dans son propre composant : le reste de la carte n'est pas redessiné.
 
 ## Faire évoluer le réseau
 
-Tout vient des deux JSON : la carte, les fiches, les plans de lignes et les itinéraires se mettent à jour avec eux.
+Tout vient du dossier `data/` : la carte, les fiches, les plans de lignes et les itinéraires se mettent à jour avec lui. Les stations et les virages sont dans `nodes.json`, et chaque ligne a son fichier dans `lines/`.
 
-**Ajouter une station** : une entrée dans `data/nodes.json` avec `"isStation": 1`, son nom et l'`id` de ses lignes. Il faut aussi l'insérer dans le tracé de chacune de ces lignes (`nodes` dans `data/lines.json`), et déposer sa photo dans `assets/img/<id>.png`. Un nœud avec `"isStation": 0` sert à faire tourner les rails.
+**Ajouter une station** : une entrée dans `data/nodes.json` avec `"isStation": 1`, son nom et l'`id` de ses lignes. Il faut aussi l'insérer dans le tracé de chacune de ces lignes (`nodes`, dans leur fichier), et déposer sa photo dans `assets/img/<id>.png`. Un nœud avec `"isStation": 0` sert à faire tourner les rails.
 
 **Rendre une station accessible** : `"isAccessible": 1` dans `data/nodes.json`.
 
 **Relier deux stations à pied** : dans chacune des deux, `"isPedestrianLinked": 1` et `"PedestrianLinksToNode"` avec l'`id` de l'autre.
 
-**Ajouter une ligne** : une entrée dans `data/lines.json`, avec dans `nodes` l'`id` des nœuds traversés, dans l'ordre. Le champ `visible` n'est pas encore pris en compte.
+**Ajouter une ligne** : copier dans `data/lines/` le fichier d'une ligne du même mode, puis changer `name`, `hex` et `nodes`, l'`id` des nœuds traversés, dans l'ordre. Pas besoin de chercher un `id` libre : si celui de la ligne est déjà pris, un message donne le prochain. Le nom du fichier est libre. `thickness`, `style` et `visible` ne sont pas pris en compte : l'allure d'une ligne vient de son `type`.
 
-**Faire passer une ligne sans arrêt** : une ligne ne s'arrête que dans les stations qui la citent dans leur champ `lines`. Les autres stations de son tracé sont traversées, et n'apparaissent pas sur son plan.
+**Faire passer une ligne sans arrêt** : une ligne ne s'arrête que dans les stations qui la citent dans leur champ `lines`. Sur la carte, elle contourne le rond des autres stations de son tracé. Elles n'apparaissent pas sur son plan.
 
 **Ajouter un embranchement** : une ligne du même `type`, avec le nom de la ligne principale suivi d'une minuscule. « LGV 1a » et « LGV 1b » s'affichent avec « LGV 1 ». Son tracé part du nœud où elle quitte la ligne principale, ou d'un peu avant.
 
 **Faire passer plusieurs lignes sur la même voie** : il suffit que leurs tracés utilisent les mêmes nœuds. Elles sont alors dessinées côte à côte.
 
-**Ajouter un tram** : `"type": "Tram"` dans `data/lines.json`. Couleurs qui se distinguent bien des lignes existantes : `0077BB`, `BB0066`, `999900`, `8877AA`.
+**Ajouter un tram** : `"type": "Tram"` dans le fichier de la ligne. Couleurs qui se distinguent bien des lignes existantes : `0077BB`, `BB0066`, `999900`, `8877AA`.
 
 **Changer l'allure ou la vitesse d'un mode de transport** : la table `MODES` de `transit/modes.ts`. Elle fixe pour chaque mode le trait, son épaisseur, la forme des pastilles et la vitesse qui sert aux temps de parcours et aux itinéraires. Son ordre est celui des listes, des correspondances et de l'empilement des traits sur la carte.
 
 **Ajouter un autre mode de transport** : une entrée dans cette même table. En attendant, un `type` inconnu s'affiche avec une pastille carrée et un trait plein, à la vitesse d'un wagonnet.
 
-`npm run build` échoue si un champ a le mauvais type, ou s'il manque un champ à une ligne. Un tracé qui passe par un nœud inexistant déclenche une erreur qui nomme la ligne et le nœud.
+### Erreurs dans les données
+
+`npm run dev` et `npm run build` refusent des données incohérentes, et disent quoi corriger : un `id` pris deux fois, un champ absent ou mal écrit, un nœud ou une ligne qui n'existe pas, une station qui cite une ligne dont le tracé ne passe pas par elle. Les règles sont dans `data/records.ts`.

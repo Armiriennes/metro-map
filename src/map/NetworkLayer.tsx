@@ -1,8 +1,9 @@
 import { memo } from 'react';
 import { Pane } from 'react-leaflet';
-import { getStationSpan, getTrackPaths } from '../transit/bundles';
+import { getStationPosition, getStationSpan } from '../transit/bundles';
 import { groupByMode } from '../transit/modes';
 import { lines, stations } from '../transit/network';
+import { getTrackPaths } from '../transit/tracks';
 import type { Line, Station } from '../transit/types';
 import { getNetworkLabels } from './labels';
 import styles from './NetworkLayer.module.css';
@@ -43,6 +44,7 @@ export const NetworkLayer = memo(function NetworkLayer({ onSelectStation }: Netw
           <StationMarker
             key={station.id}
             station={station}
+            position={getStationPosition(station, getLaneSize(zoom))}
             size={getStationSize(zoom)}
             stretch={getStationSpan(station).lanes * getLaneWidth(zoom)}
             angle={getStationSpan(station).angle}
