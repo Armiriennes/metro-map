@@ -1,0 +1,48 @@
+.list {
+  padding: 4px 0;
+  border-top: 1px solid var(--border-soft);
+}
+
+.trip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip:hover,
+.trip[aria-pressed='true'] {
+  background-color: var(--selected);
+}
+
+.trip:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Largeur commune : les lignes empruntées s'alignent d'un trajet à l'autre. */
+.duration {
+  flex: none;
+  width: 82px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.trip[aria-pressed='true'] .duration {
+  font-weight: 700;
+}
+
+.lines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lines > svg {
+  color: var(--ink-soft);
+}

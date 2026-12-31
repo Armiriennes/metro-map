@@ -1,13 +1,15 @@
+import type { ReactNode } from 'react';
 import styles from './Switch.module.css';
 
 interface SwitchProps {
-  label: string;
   isOn: boolean;
   onChange: (isOn: boolean) => void;
+  /** Le libellé. */
+  children: ReactNode;
 }
 
 /** Interrupteur, avec son libellé. */
-export function Switch({ label, isOn, onChange }: SwitchProps) {
+export function Switch({ isOn, onChange, children }: SwitchProps) {
   return (
     <button
       className={styles.switch}
@@ -15,7 +17,7 @@ export function Switch({ label, isOn, onChange }: SwitchProps) {
       aria-checked={isOn}
       onClick={() => onChange(!isOn)}
     >
-      {label}
+      {children}
       <span className={styles.slot} />
     </button>
   );

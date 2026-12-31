@@ -1,0 +1,44 @@
+.message {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.title {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nearest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nearest:hover {
+  background-color: var(--selected);
+}
+
+.distance {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-weight: 400;
+  white-space: nowrap;
+}

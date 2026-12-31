@@ -37,28 +37,47 @@ Sans ce relais, la carte fonctionne normalement, mais sans les joueurs.
 
 ## Raccourcis
 
-| Geste                   | Effet                                                |
-| ----------------------- | ---------------------------------------------------- |
-| Clic sur une station    | Ouvrir sa fiche                                      |
-| Clic sur une ligne      | Ouvrir son plan                                      |
-| `/`                     | Rechercher une station                               |
-| Échap                   | Fermer le dernier panneau ouvert                     |
-| Clic droit sur la carte | Copier les coordonnées X et Z du bloc sous la souris |
+| Geste                   | Effet                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| Clic sur une station    | Ouvrir sa fiche, ou remplir l'itinéraire s'il attend un nom de station |
+| Clic sur une ligne      | Ouvrir son plan                                                        |
+| `/`                     | Rechercher une station                                                 |
+| Échap                   | Fermer le dernier panneau ouvert                                       |
+| Clic droit sur la carte | Copier les coordonnées X et Z du bloc sous la souris                   |
+
+## Calcul d'itinéraire
+
+Le calcul avance par tours, et chaque tour ajoute un véhicule. C'est le principe de l'algorithme RAPTOR.
+
+1. Au premier tour, on note en combien de temps on atteint chaque station sans changer.
+2. Au tour suivant, on repart de ces stations avec un véhicule de plus. Si l'on arrive quelque part plus tôt qu'avant, le nouveau temps remplace l'ancien. On laisse tomber les stations que l'on atteint plus tard que l'arrivée : elles ne peuvent plus servir.
+3. On s'arrête quand un tour n'améliore plus rien.
+
+On propose le meilleur trajet de chaque tour : le plus rapide, et ceux avec moins de correspondances.
+
+| Règle                                                                                                           | Où la changer                                |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Le temps à bord est la longueur du tracé divisée par la vitesse du mode de transport                            | `MODES`, dans `transit/modes.ts`             |
+| Une correspondance prend 30 secondes                                                                            | `TRANSFER_DURATION`, dans `transit/trips.ts` |
+| On ne marche qu'entre deux stations reliées à pied, à 4,317 blocs par seconde                                   | `WALKING_SPEED`, dans `transit/rides.ts`     |
+| Le tram est toujours proposé au départ ou à l'arrivée de ses stations, et jamais pris entre deux véhicules      | `isLocal`, dans `MODES`                      |
+| Avec « Stations accessibles seulement », on ne monte, ne change et ne descend que dans des stations accessibles | `isAccessible`, dans `data/nodes.json`       |
 
 ## Organisation du code
 
 ```
 src/
 ├── App.tsx        assemble la carte et les panneaux
-├── usePanels.ts   panneaux ouverts : fiche d'une station, plan d'une ligne
+├── usePanels.ts   panneaux ouverts : itinéraire, fiche d'une station, plan d'une ligne
 ├── layout.ts      place prise par les panneaux
 ├── config.ts      adresses, tuiles, zooms, bordure du monde
 ├── data/          lines.json et nodes.json
-├── transit/       le réseau : lecture des JSON, modes, voies partagées, plan d'une ligne, recherche
+├── transit/       le réseau : lecture des JSON, modes, voies partagées, plan d'une ligne, recherche, itinéraires
 ├── map/           la carte et ses couches
 ├── column/        colonne de gauche : recherche, liste des lignes, fiche d'une station
+├── trip/          itinéraire, dans la même colonne : départ et arrivée, trajets proposés, étapes
 ├── plan/          plan d'une ligne, en bas de l'écran
-├── ui/            pastilles de lignes, icônes, boutons
+├── ui/            pastilles de lignes, icônes, boutons, champ qui trouve une station
 └── assets/        police et photos des stations
 ```
 
@@ -68,9 +87,13 @@ src/
 
 ## Faire évoluer le réseau
 
-Tout vient des deux JSON : la carte, les fiches et les plans de lignes se mettent à jour avec eux.
+Tout vient des deux JSON : la carte, les fiches, les plans de lignes et les itinéraires se mettent à jour avec eux.
 
 **Ajouter une station** : une entrée dans `data/nodes.json` avec `"isStation": 1`, son nom et l'`id` de ses lignes. Il faut aussi l'insérer dans le tracé de chacune de ces lignes (`nodes` dans `data/lines.json`), et déposer sa photo dans `assets/img/<id>.png`. Un nœud avec `"isStation": 0` sert à faire tourner les rails.
+
+**Rendre une station accessible** : `"isAccessible": 1` dans `data/nodes.json`.
+
+**Relier deux stations à pied** : dans chacune des deux, `"isPedestrianLinked": 1` et `"PedestrianLinksToNode"` avec l'`id` de l'autre.
 
 **Ajouter une ligne** : une entrée dans `data/lines.json`, avec dans `nodes` l'`id` des nœuds traversés, dans l'ordre. Le champ `visible` n'est pas encore pris en compte.
 
@@ -82,7 +105,7 @@ Tout vient des deux JSON : la carte, les fiches et les plans de lignes se metten
 
 **Ajouter un tram** : `"type": "Tram"` dans `data/lines.json`. Couleurs qui se distinguent bien des lignes existantes : `0077BB`, `BB0066`, `999900`, `8877AA`.
 
-**Changer l'allure ou la vitesse d'un mode de transport** : la table `MODES` de `transit/modes.ts`. Elle fixe pour chaque mode le trait, son épaisseur, la forme des pastilles et la vitesse qui sert au temps de parcours. Son ordre est celui des listes, des correspondances et de l'empilement des traits sur la carte.
+**Changer l'allure ou la vitesse d'un mode de transport** : la table `MODES` de `transit/modes.ts`. Elle fixe pour chaque mode le trait, son épaisseur, la forme des pastilles et la vitesse qui sert aux temps de parcours et aux itinéraires. Son ordre est celui des listes, des correspondances et de l'empilement des traits sur la carte.
 
 **Ajouter un autre mode de transport** : une entrée dans cette même table. En attendant, un `type` inconnu s'affiche avec une pastille carrée et un trait plein, à la vitesse d'un wagonnet.
 

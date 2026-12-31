@@ -3,6 +3,15 @@
   outline: none;
 }
 
+.nameKept {
+  --station-name-display: block;
+}
+
+/* Itinéraire limité aux stations accessibles : les autres s'effacent, sauf celles déjà choisies. */
+:global([data-accessible-only='true']) .marker:not(.accessible, .strong, .arrival) {
+  opacity: 0.25;
+}
+
 /* Pastille */
 
 .dot {
@@ -32,8 +41,13 @@
   outline-offset: 2px;
 }
 
-.selected .dot {
+.strong .dot {
   border-width: 5.5px;
+}
+
+.arrival .dot {
+  background-color: var(--ink);
+  box-shadow: 0 0 0 2.5px white;
 }
 
 /* Nom. Sa taille et ses marges sont aussi dans labels.ts, qui calcule sa place. */
@@ -52,7 +66,8 @@
   cursor: pointer;
 }
 
-.selected .name {
+.strong .name,
+.arrival .name {
   background-color: var(--ink);
   color: white;
 }

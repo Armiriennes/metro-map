@@ -1,7 +1,7 @@
 .close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: var(--close-margin, 8px);
+  right: var(--close-margin, 8px);
   z-index: 1;
   display: grid;
   place-items: center;

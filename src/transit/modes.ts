@@ -13,6 +13,11 @@ export interface TransportMode {
   width: number;
   /** Vitesse en blocs par seconde, pour estimer le temps de parcours. */
   speed: number;
+  /**
+   * Vrai pour un mode lent, qui ne dessert que ses propres arrêts. Un itinéraire ne le prend qu'au
+   * départ ou à l'arrivée, jamais entre deux véhicules. En échange, il y est toujours proposé.
+   */
+  isLocal?: boolean;
   /** Raccourcit le nom de la ligne pour qu'il tienne dans la pastille. */
   shorten?: (lineName: string) => string;
 }
@@ -63,7 +68,8 @@ const MODES: Record<string, TransportMode | undefined> = {
   },
   Telecabine: CABLE,
   Funiculaire: CABLE,
-  Tram: { label: 'Tram', badge: 'bars', track: 'hollow', width: 1.6, speed: 1.6 },
+  // La vitesse réelle de la machine de redstone, plus lente que la marche.
+  Tram: { label: 'Tram', badge: 'bars', track: 'hollow', width: 1.6, speed: 1.6, isLocal: true },
 };
 
 export function getMode(type: string): TransportMode {

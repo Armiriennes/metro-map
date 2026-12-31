@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
+import type { TripEnds } from '../transit/trips';
 import type { Line, Station } from '../transit/types';
 import { CloseButton } from '../ui/CloseButton';
+import { EndMarker } from '../ui/EndMarker';
 import { AccessibleIcon, ChevronIcon, WalkIcon } from '../ui/icons';
 import { LineBadge } from '../ui/LineBadge';
 import { LineTitle } from '../ui/LineTitle';
@@ -14,6 +16,7 @@ interface StationPanelProps {
   activeLine: Line | null;
   onSelectLine: (line: Line) => void;
   onSelectStation: (station: Station) => void;
+  onPlanTrip: (ends: Partial<TripEnds>) => void;
   onClose: () => void;
 }
 
@@ -23,6 +26,7 @@ export function StationPanel({
   activeLine,
   onSelectLine,
   onSelectStation,
+  onPlanTrip,
   onClose,
 }: StationPanelProps) {
   const { lines, walkingTransfer } = station;
@@ -40,6 +44,17 @@ export function StationPanel({
 
         <div className={styles.content}>
           <StationHeader station={station} />
+
+          <div className={styles.trip}>
+            <button onClick={() => onPlanTrip({ from: station })}>
+              <EndMarker end="from" size={12} />
+              Partir d'ici
+            </button>
+            <button onClick={() => onPlanTrip({ to: station })}>
+              <EndMarker end="to" size={12} />
+              Aller ici
+            </button>
+          </div>
 
           {lines.length > 0 && (
             <section>

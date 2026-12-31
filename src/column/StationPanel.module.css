@@ -66,6 +66,27 @@
   cursor: pointer;
 }
 
+/* Itinéraire */
+
+.trip {
+  display: flex;
+  gap: 8px;
+}
+
+.trip button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 /* Lignes */
 
 .lines {
@@ -124,6 +145,7 @@
 }
 
 .copy:hover,
+.trip button:hover,
 .line:hover,
 .line[aria-pressed='true'],
 .nearby:hover {

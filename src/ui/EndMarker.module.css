@@ -1,0 +1,15 @@
+.from,
+.to {
+  flex: none;
+  box-sizing: border-box;
+  border: 3.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.from {
+  background-color: white;
+}
+
+.to {
+  background-color: var(--ink);
+}

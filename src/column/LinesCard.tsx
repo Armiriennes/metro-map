@@ -11,8 +11,8 @@ const groups = groupByMode(lines);
 
 interface LinesCardProps {
   activeLine: Line | null;
-  /** Une fiche de station est ouverte en dessous : la liste se replie pour lui laisser la place. */
-  isAboveStation: boolean;
+  /** Une fiche ou un itinéraire est ouvert dans la colonne : la liste se replie pour lui laisser la place. */
+  isSharingColumn: boolean;
   areNamesShown: boolean;
   onSelectLine: (line: Line) => void;
   onToggleNames: (areShown: boolean) => void;
@@ -21,16 +21,16 @@ interface LinesCardProps {
 /** Toutes les lignes, par mode de transport. Sert de légende et ouvre le plan d'une ligne. */
 export function LinesCard({
   activeLine,
-  isAboveStation,
+  isSharingColumn,
   areNamesShown,
   onSelectLine,
   onToggleNames,
 }: LinesCardProps) {
-  // Deux réglages, un par situation : déplier la liste au-dessus d'une fiche ne change rien au repos.
+  // Deux réglages, un par situation : déplier la liste à côté d'une fiche ne change rien au repos.
   const [isExpandedAlone, setIsExpandedAlone] = useState(true);
-  const [isExpandedAbove, setIsExpandedAbove] = useState(false);
-  const isExpanded = isAboveStation ? isExpandedAbove : isExpandedAlone;
-  const setIsExpanded = isAboveStation ? setIsExpandedAbove : setIsExpandedAlone;
+  const [isExpandedShared, setIsExpandedShared] = useState(false);
+  const isExpanded = isSharingColumn ? isExpandedShared : isExpandedAlone;
+  const setIsExpanded = isSharingColumn ? setIsExpandedShared : setIsExpandedAlone;
 
   return (
     <section className={styles.card}>
@@ -45,7 +45,9 @@ export function LinesCard({
             <ChevronIcon />
           </button>
         </h2>
-        <Switch label="Noms des stations" isOn={areNamesShown} onChange={onToggleNames} />
+        <Switch isOn={areNamesShown} onChange={onToggleNames}>
+          Noms des stations
+        </Switch>
       </header>
 
       {isExpanded && (

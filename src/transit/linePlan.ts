@@ -41,6 +41,17 @@ export function getLinePlan(line: Line): LinePlan {
     : plan;
 }
 
+/** Tracés d'un terminus à l'autre : un seul, sauf si la ligne se divise. */
+export function getRoutes(line: Line): TrackNode[][] {
+  const { path, branches } = getLinePlan(line);
+  const forkedRoutes = branches.map(({ path: own, junction, side }) =>
+    side === 'right'
+      ? [...path.slice(0, junction), ...own]
+      : [...[...own].reverse(), ...path.slice(junction + 1)],
+  );
+  return [path, ...forkedRoutes];
+}
+
 /** Terminus de chaque côté : il y en a plusieurs quand la ligne se divise. */
 export function getTermini(line: Line): { left: Station[]; right: Station[] } {
   const { stops, branches } = getLinePlan(line);

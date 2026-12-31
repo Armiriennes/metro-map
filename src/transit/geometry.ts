@@ -15,6 +15,11 @@ export function getLength({ from, to }: Segment): number {
   return Math.hypot(to.x - from.x, to.z - from.z);
 }
 
+/** Longueur au sol d'un tracé. Une diagonale compte en ligne droite. */
+export function getPathLength(path: BlockPosition[]): number {
+  return toSegments(path).reduce((total, segment) => total + getLength(segment), 0);
+}
+
 export function getDirection({ from, to }: Segment): BlockPosition {
   const length = getLength({ from, to }) || 1;
   return { x: (to.x - from.x) / length, z: (to.z - from.z) / length };

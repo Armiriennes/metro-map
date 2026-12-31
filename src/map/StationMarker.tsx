@@ -20,7 +20,10 @@ interface StationMarkerProps {
   angle?: number;
   /** Place du nom, s'il est affiché. */
   label?: Label;
-  isSelected?: boolean;
+  /** « strong » : cercle épais et nom foncé. « arrival » : la même chose, mais en disque plein. */
+  look?: 'plain' | 'strong' | 'arrival';
+  /** Garde le nom même quand les noms des stations sont masqués. */
+  isNameKept?: boolean;
   onSelect: (station: Station) => void;
   children?: ReactNode;
 }
@@ -33,14 +36,24 @@ export function StationMarker({
   stretch = 0,
   angle = 0,
   label,
-  isSelected = false,
+  look = 'plain',
+  isNameKept = false,
   onSelect,
   children,
 }: StationMarkerProps) {
   const icon = useMemo(() => {
     const dot = createDot(size, stretch, angle);
-    return createIcon(label ? [dot, createName(station.name, label)] : [dot], isSelected);
-  }, [station, size, stretch, angle, label, isSelected]);
+    const classNames = [
+      styles.marker,
+      look !== 'plain' && styles[look],
+      station.isAccessible && styles.accessible,
+      isNameKept && styles.nameKept,
+    ];
+    return createIcon(
+      label ? [dot, createName(station.name, label)] : [dot],
+      classNames.filter(Boolean).join(' '),
+    );
+  }, [station, size, stretch, angle, label, look, isNameKept]);
 
   const eventHandlers = useMemo(
     (): LeafletEventHandlerFnMap => ({
@@ -58,7 +71,7 @@ export function StationMarker({
     <Marker
       position={blockToLatLng(position)}
       icon={icon}
-      zIndexOffset={isSelected ? 10_000 : 0}
+      zIndexOffset={look === 'plain' ? 0 : 10_000}
       eventHandlers={eventHandlers}
     >
       {children}
@@ -66,14 +79,10 @@ export function StationMarker({
   );
 }
 
-function createIcon(parts: HTMLElement[], isSelected: boolean): DivIcon {
+function createIcon(parts: HTMLElement[], className: string): DivIcon {
   const content = document.createElement('div');
   content.append(...parts);
-  return divIcon({
-    className: isSelected ? `${styles.marker} ${styles.selected}` : styles.marker,
-    iconSize: [0, 0],
-    html: content,
-  });
+  return divIcon({ className, iconSize: [0, 0], html: content });
 }
 
 function createDot(size: number, stretch: number, angle: number): HTMLElement {

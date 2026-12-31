@@ -2,9 +2,13 @@
   position: relative;
   z-index: 1;
   flex: none;
+  display: flex;
+  gap: 8px;
 }
 
 .field {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -21,18 +25,6 @@
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-.input {
-  flex: 1;
-  min-width: 0;
-  outline: none;
-  color: var(--ink);
-  font-size: 14px;
-}
-
-.input::placeholder {
-  color: var(--ink-soft);
-}
-
 .shortcut {
   padding: 0 6px;
   border: 1px solid var(--border);
@@ -45,48 +37,18 @@
   visibility: hidden;
 }
 
-/* Par-dessus la liste des lignes et la fiche. */
-.results {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  left: 0;
-  max-height: calc(100vh - var(--plan-height) - 80px);
-  padding: 6px;
-  overflow-y: auto;
+.trip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background-color: white;
-  box-shadow: 0 6px 18px rgb(27 30 35 / 18%);
-}
-
-.result,
-.empty {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 36px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  font-size: 14px;
-}
-
-.result {
+  color: var(--ink);
   cursor: pointer;
 }
 
-.result[aria-selected='true'] {
+.trip:hover {
   background-color: var(--selected);
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.empty {
-  color: var(--ink-soft);
 }

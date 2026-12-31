@@ -46,10 +46,29 @@ export function SearchIcon() {
   );
 }
 
-export function ChevronIcon() {
+export function ChevronIcon({ width = 7 }: { width?: number }) {
   return (
-    <Icon viewBox="0 0 8 14" width={7}>
+    <Icon viewBox="0 0 8 14" width={width}>
       <path d="M1 1l6 6-6 6" />
+    </Icon>
+  );
+}
+
+/** Un trajet, du départ (cercle vide) à l'arrivée (cercle plein). */
+export function TripIcon() {
+  return (
+    <Icon viewBox="0 0 20 20" width={18}>
+      <circle cx="4.5" cy="4" r="2.5" />
+      <circle cx="15.5" cy="16" r="2.5" fill="currentColor" />
+      <path d="M7 4h6a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h6" />
+    </Icon>
+  );
+}
+
+export function SwapIcon() {
+  return (
+    <Icon viewBox="0 0 16 18" width={14}>
+      <path d="M4.5 16V2M1.5 5l3-3 3 3M11.5 2v14M8.5 13l3 3 3-3" />
     </Icon>
   );
 }

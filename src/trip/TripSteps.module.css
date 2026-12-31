@@ -1,0 +1,167 @@
+/* Le trait et les pastilles sont à gauche du texte, comme un plan de ligne à la verticale. */
+.steps {
+  --marker-size: 13px;
+
+  padding: 12px 12px 12px 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.steps > li {
+  position: relative;
+  padding-left: 41px;
+}
+
+.station::before,
+.leg::before,
+.transfer::before {
+  position: absolute;
+  left: 22px;
+  translate: -50% 0;
+  content: '';
+}
+
+.station::before {
+  top: 11px;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--marker-size);
+  height: var(--marker-size);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background-color: white;
+  translate: -50% -50%;
+}
+
+.station[data-place='departure'],
+.station[data-place='arrival'] {
+  --marker-size: 16px;
+}
+
+.station[data-place='departure']::before {
+  border-width: 4.5px;
+}
+
+.station[data-place='arrival']::before {
+  background-color: var(--ink);
+}
+
+/* Le trait rejoint le milieu des pastilles. Après une correspondance, il repart un peu plus bas. */
+.leg::before {
+  top: -11px;
+  bottom: -11px;
+  width: 7px;
+  border-radius: 2px;
+  background: var(--track-core, none) center / var(--core-width, 3px) 100% no-repeat
+    var(--line-color);
+}
+
+.transfer + .leg::before {
+  top: 2px;
+}
+
+.leg[data-size='large']::before {
+  width: 10px;
+}
+
+/* Le même dessin que sur la carte : tirets d'une voie ferrée, filet d'un tram, pointillés d'un câble. */
+.leg[data-track='rail'] {
+  --track-core: repeating-linear-gradient(180deg, white 0 8px, transparent 0 16px);
+}
+
+.leg[data-track='hollow'] {
+  --track-core: linear-gradient(white 0 0);
+  --core-width: 4px;
+}
+
+.leg[data-track='dashed']::before {
+  background: repeating-linear-gradient(180deg, var(--line-color) 0 9px, transparent 0 15px);
+}
+
+.leg[data-track='walk']::before {
+  width: 8px;
+  background: radial-gradient(circle, var(--ink) 2.3px, transparent 2.8px) center top / 8px 9px
+    repeat-y;
+}
+
+.transfer::before {
+  top: 1px;
+  bottom: 1px;
+  width: 8px;
+  background: radial-gradient(circle, #8a929c 1.5px, transparent 2px) center top / 8px 6px repeat-y;
+}
+
+/* Textes */
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.name svg {
+  color: var(--accent);
+}
+
+.transfer {
+  display: flex;
+  height: 20px;
+  color: var(--ink-soft);
+}
+
+.leg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 5px;
+  padding-bottom: 8px;
+}
+
+/* Le fond au survol déborde un peu du texte, sans le décaler. */
+.ride {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ride:hover,
+.ride[aria-pressed='true'] {
+  background-color: var(--selected);
+}
+
+.means {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+}
+
+.onFoot {
+  margin-left: 2px;
+  font-weight: 500;
+}
+
+.detail {
+  color: var(--ink-soft);
+}
+
+.duration {
+  margin-left: auto;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

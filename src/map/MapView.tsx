@@ -4,39 +4,49 @@ import { useEffect, useRef } from 'react';
 import { useMap } from 'react-leaflet';
 import { LEFT_INSET, PLAN_HEIGHT, VIEW_MARGIN } from '../layout';
 import { getPaths } from '../transit/network';
-import type { Line, Station } from '../transit/types';
+import type { Trip } from '../transit/trips';
+import type { BlockPosition, Line, Station } from '../transit/types';
 import { blockToLatLng } from './coordinates';
 import { getFreeArea } from './freeArea';
 
-const LINE_MAX_ZOOM = 6;
+const FRAME_MAX_ZOOM = 6;
 const STATION_MIN_ZOOM = 5;
 
 interface MapViewProps {
   station: Station | null;
   line: Line | null;
+  trip: Trip | null;
 }
 
 /** Cadre la carte sur ce que l'on vient de choisir, dans la zone que les panneaux laissent libre. */
-export function MapView({ station, line }: MapViewProps) {
+export function MapView({ station, line, trip }: MapViewProps) {
   const map = useMap();
-  const shown = useRef<MapViewProps>({ station: null, line: null });
+  const shown = useRef<MapViewProps>({ station: null, line: null, trip: null });
 
   useEffect(() => {
     const previous = shown.current;
-    shown.current = { station, line };
+    shown.current = { station, line, trip };
 
-    if (line && line !== previous.line) frameLine(map, line);
+    // Fermer le plan d'une ligne ramène au trajet qu'elle cachait.
+    const isTripNew = trip !== previous.trip || previous.line !== null;
+
+    if (line && line !== previous.line) frame(map, getPaths(line).flat(), PLAN_HEIGHT);
+    else if (trip && !line && isTripNew)
+      frame(
+        map,
+        trip.legs.flatMap(({ path }) => path),
+      );
     else if (station && station !== previous.station) revealStation(map, station, line !== null);
-  }, [map, station, line]);
+  }, [map, station, line, trip]);
 
   return null;
 }
 
-function frameLine(map: LeafletMap, line: Line) {
-  map.flyToBounds(latLngBounds(getPaths(line).flat().map(blockToLatLng)), {
+function frame(map: LeafletMap, positions: BlockPosition[], bottomInset = 0) {
+  map.flyToBounds(latLngBounds(positions.map(blockToLatLng)), {
     paddingTopLeft: [LEFT_INSET + VIEW_MARGIN, VIEW_MARGIN],
-    paddingBottomRight: [VIEW_MARGIN, PLAN_HEIGHT + VIEW_MARGIN],
-    maxZoom: LINE_MAX_ZOOM,
+    paddingBottomRight: [VIEW_MARGIN, bottomInset + VIEW_MARGIN],
+    maxZoom: FRAME_MAX_ZOOM,
     ...getMotion(),
   });
 }

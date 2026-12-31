@@ -1,4 +1,5 @@
-const DARK = '#1b1e23';
+/** Le même foncé que --ink, dans index.css. */
+export const DARK = '#1b1e23';
 const LIGHT = '#ffffff';
 
 /** Texte foncé ou blanc, selon ce qui se lit le mieux sur la couleur donnée. */

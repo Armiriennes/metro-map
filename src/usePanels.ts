@@ -1,26 +1,38 @@
-import { useCallback, useEffect, useReducer } from 'react';
+import { useEffect, useMemo, useReducer } from 'react';
+import type { TripEnds } from './transit/trips';
 import type { Line, Station } from './transit/types';
 
 interface Panels {
   station: Station | null;
   line: Line | null;
-  /** Dernier panneau ouvert : Échap ferme celui-là en premier. */
-  latest: 'station' | 'line' | null;
+  /** Départ et arrivée de l'itinéraire. Null quand son panneau est fermé. */
+  tripEnds: TripEnds | null;
+  /** Panneaux ouverts, du plus ancien au plus récent : Échap ferme le dernier. */
+  order: PanelName[];
 }
 
+type PanelName = 'station' | 'line' | 'tripEnds';
+
 type Action =
+  | { type: 'selectStation'; station: Station }
   | { type: 'openStation'; station: Station }
   | { type: 'openLine'; line: Line }
-  | { type: 'closeStation' }
-  | { type: 'closeLine' }
+  | { type: 'planTrip'; ends: Partial<TripEnds> }
+  | { type: 'close'; panel: PanelName }
   | { type: 'closeLatest' };
 
-/** Panneaux ouverts : la fiche d'une station à gauche, le plan d'une ligne en bas. */
+const NO_ENDS: TripEnds = { from: null, to: null };
+
+/**
+ * Panneaux ouverts : l'itinéraire et la fiche d'une station à gauche, le plan d'une ligne en bas.
+ * Ouvrir une fiche replie l'itinéraire, la fermer le rouvre.
+ */
 export function usePanels() {
-  const [{ station, line }, dispatch] = useReducer(reduce, {
+  const [{ station, line, tripEnds }, dispatch] = useReducer(reduce, {
     station: null,
     line: null,
-    latest: null,
+    tripEnds: null,
+    order: [],
   });
 
   useEffect(() => {
@@ -35,33 +47,75 @@ export function usePanels() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, []);
 
-  return {
-    station,
-    line,
-    openStation: useCallback((station: Station) => dispatch({ type: 'openStation', station }), []),
-    openLine: useCallback((line: Line) => dispatch({ type: 'openLine', line }), []),
-    closeStation: useCallback(() => dispatch({ type: 'closeStation' }), []),
-    closeLine: useCallback(() => dispatch({ type: 'closeLine' }), []),
-  };
+  // Toujours les mêmes fonctions : ouvrir un panneau ne redessine pas tout le réseau.
+  const actions = useMemo(
+    () => ({
+      /** Clic sur une station : elle remplit l'itinéraire s'il en attend une, sinon sa fiche s'ouvre. */
+      selectStation: (station: Station) => dispatch({ type: 'selectStation', station }),
+      openStation: (station: Station) => dispatch({ type: 'openStation', station }),
+      openLine: (line: Line) => dispatch({ type: 'openLine', line }),
+      /** Ouvre l'itinéraire, ou change son départ ou son arrivée. */
+      planTrip: (ends: Partial<TripEnds>) => dispatch({ type: 'planTrip', ends }),
+      closeStation: () => dispatch({ type: 'close', panel: 'station' }),
+      closeLine: () => dispatch({ type: 'close', panel: 'line' }),
+      closeTrip: () => dispatch({ type: 'close', panel: 'tripEnds' }),
+    }),
+    [],
+  );
+
+  return { station, line, tripEnds, ...actions };
 }
 
 function reduce(panels: Panels, action: Action): Panels {
   switch (action.type) {
+    case 'selectStation': {
+      const { station } = action;
+      const end = getAwaitedEnd(panels);
+      const isOtherEnd = station === panels.tripEnds?.from || station === panels.tripEnds?.to;
+      return end && !isOtherEnd
+        ? reduce(panels, { type: 'planTrip', ends: { [end]: station } })
+        : reduce(panels, { type: 'openStation', station });
+    }
     case 'openStation':
+      return { ...panels, station: action.station, order: withPanel(panels.order, 'station') };
+    case 'openLine':
+      return { ...panels, line: action.line, order: withPanel(panels.order, 'line') };
+    case 'planTrip': {
+      const withoutStation = reduce(panels, { type: 'close', panel: 'station' });
+      return {
+        ...withoutStation,
+        tripEnds: mergeEnds(panels.tripEnds ?? NO_ENDS, action.ends),
+        order: withPanel(withoutStation.order, 'tripEnds'),
+      };
+    }
+    case 'close':
       return {
         ...panels,
-        station: action.station,
-        // Changer de station dans une fiche déjà ouverte ne la fait pas passer devant la ligne.
-        latest: panels.station ? panels.latest : 'station',
+        [action.panel]: null,
+        order: panels.order.filter((panel) => panel !== action.panel),
       };
-    case 'openLine':
-      return { ...panels, line: action.line, latest: panels.line ? panels.latest : 'line' };
-    case 'closeStation':
-      return { ...panels, station: null, latest: panels.line ? 'line' : null };
-    case 'closeLine':
-      return { ...panels, line: null, latest: panels.station ? 'station' : null };
-    case 'closeLatest':
-      if (!panels.latest) return panels;
-      return reduce(panels, { type: panels.latest === 'line' ? 'closeLine' : 'closeStation' });
+    case 'closeLatest': {
+      const latest = panels.order.at(-1);
+      return latest ? reduce(panels, { type: 'close', panel: latest }) : panels;
+    }
   }
+}
+
+/** Champ vide que le prochain clic sur une station remplira. Aucun quand l'itinéraire est replié. */
+function getAwaitedEnd({ station, tripEnds }: Panels): keyof TripEnds | undefined {
+  if (!tripEnds || station) return undefined;
+  if (!tripEnds.from) return 'from';
+  return tripEnds.to ? undefined : 'to';
+}
+
+/** Une station ne peut pas être aux deux bouts : le dernier choix l'emporte, l'autre champ se vide. */
+function mergeEnds(ends: TripEnds, changes: Partial<TripEnds>): TripEnds {
+  const { from, to } = { ...ends, ...changes };
+  if (from !== to) return { from, to };
+  return changes.from ? { from, to: null } : { from: null, to };
+}
+
+/** Changer le contenu d'un panneau déjà ouvert ne le fait pas passer devant les autres. */
+function withPanel(order: PanelName[], panel: PanelName): PanelName[] {
+  return order.includes(panel) ? order : [...order, panel];
 }

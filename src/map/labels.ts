@@ -1,16 +1,17 @@
 /** Place les noms des stations autour de leur pastille, là où ils gênent le moins. */
 import { VIEW_MARGIN } from '../layout';
-import { getFullPaths, getStationSpan, getStopPosition, getTrackPaths } from '../transit/bundles';
+import { getStationSpan, getTrackPaths } from '../transit/bundles';
 import type { StationSpan } from '../transit/bundles';
 import { toSegments } from '../transit/geometry';
 import type { Segment } from '../transit/geometry';
-import { getStops, lines, stations } from '../transit/network';
-import type { BlockPosition, Line, Station } from '../transit/types';
+import { lines, stations } from '../transit/network';
+import type { BlockPosition, Station } from '../transit/types';
 import { estimateTextWidth } from '../ui/textWidth';
 import { enlarge, getBounds, getLengthInside, isNear, isOverlapping } from './box';
 import type { Box } from './box';
 import { getBlockSize } from './coordinates';
-import { getLaneSize, getLaneWidth, getStationSize } from './scale';
+import type { Highlight } from './highlight';
+import { EXTRA_STATION_SIZE, getLaneSize, getLaneWidth, getStationSize } from './scale';
 
 export interface Label {
   /** Coin haut gauche du nom par rapport au centre de la pastille, en pixels. */
@@ -34,8 +35,8 @@ interface Surroundings {
   zoom: number;
   markers: Map<Station, Marker>;
   tracks: Segment[];
-  /** Zone que la carte cadre : un nom qui en sort risque d'être coupé. */
-  frame: Box;
+  /** Bords de la partie visible : un nom qui en sort est coupé. Absents quand on ne cadre rien. */
+  frame?: Pick<Box, 'left' | 'right'>;
 }
 
 // Les mêmes tailles que dans StationMarker.module.css.
@@ -55,8 +56,8 @@ const OVERLAP_TOLERANCE = 2;
 /** Collé à une autre station, un nom a l'air d'être le sien. */
 const TOO_CLOSE_COST = 40;
 const TOO_CLOSE = 5;
-/** Par pixel qui dépasse de la zone cadrée. */
-const OUT_OF_FRAME_COST = 0.3;
+/** Par pixel coupé au bord de l'écran. */
+const OUT_OF_FRAME_COST = 3;
 /** Au-delà, une petite station se passe de nom. */
 const MAX_COST = 110;
 
@@ -72,18 +73,37 @@ export function getNetworkLabels(zoom: number): Labels {
   return labels;
 }
 
-/** Noms de ce qui ressort sur la carte : les arrêts de la ligne ouverte et la station choisie. */
-export function getSelectionLabels(
+/**
+ * Noms de ce qui ressort sur la carte, et celui de la station choisie.
+ * La largeur que les panneaux laissent libre, en pixels, évite d'en couper au bord de l'écran.
+ */
+export function getHighlightLabels(
   zoom: number,
-  line: Line | null,
+  { stops, tracks }: Highlight,
   selected: Station | null,
+  freeWidth: number,
 ): Labels {
-  const labels = line ? placeLineLabels(zoom, line) : getNetworkLabels(zoom);
-  if (!selected || labels.has(selected)) return labels;
+  // Les stations clés d'un trajet et la station choisie ont toujours leur nom, même sans la place.
+  const keyStations = stops.filter(({ role }) => role !== 'stop').map(({ station }) => station);
+  const chosen = selected ? [selected] : [];
 
-  // La station choisie a toujours son nom, même si la place manque.
-  const around = line ? lookAroundLine(zoom, line) : lookAroundNetwork(zoom);
-  return placeLabels([selected], around, Infinity, labels);
+  if (tracks.length === 0) {
+    const labels = getNetworkLabels(zoom);
+    const missing = [...keyStations, ...chosen].filter((station) => !labels.has(station));
+    if (missing.length === 0) return labels;
+    return placeLabels(missing, lookAroundNetwork(zoom), Infinity, labels);
+  }
+
+  // Le reste du réseau s'efface : les noms peuvent passer dessus.
+  const around = lookAroundHighlight(zoom, { stops, tracks }, freeWidth);
+  const others = stops.map(({ station }) => station);
+  const withKeys = placeLabels(keyStations, around, Infinity);
+  return placeLabels(
+    chosen,
+    around,
+    Infinity,
+    placeLabels(others, around, OVERLAP_COST - 1, withKeys),
+  );
 }
 
 function placeNetworkLabels(zoom: number): Labels {
@@ -93,10 +113,6 @@ function placeNetworkLabels(zoom: number): Labels {
   const hubs = stations.filter((station) => station.lines.length >= HUB_LINES);
   const labels = placeLabels(hubs, around, OVERLAP_COST - 1);
   return zoom < ALL_NAMES_ZOOM ? labels : placeLabels(stations, around, MAX_COST, labels);
-}
-
-function placeLineLabels(zoom: number, line: Line): Labels {
-  return placeLabels(getStops(line), lookAroundLine(zoom, line), OVERLAP_COST - 1);
 }
 
 /** Ajoute des noms à ceux déjà placés. Les stations les mieux desservies choisissent en premier. */
@@ -119,7 +135,7 @@ function placeLabels(
 }
 
 function findBestPlace(station: Station, around: Surroundings, placed: Labels) {
-  // La station choisie peut être en dehors de la ligne ouverte.
+  // La station choisie peut être en dehors de ce qui ressort.
   const marker =
     around.markers.get(station) ?? createMarker(around.zoom, station, getStationSpan(station));
   const places = getPlaces(station, marker.box);
@@ -137,9 +153,16 @@ function findBestPlace(station: Station, around: Surroundings, placed: Labels) {
   return { label: { left: box.left - marker.x, top: box.top - marker.y, box }, cost };
 }
 
-function getCost(box: Box, obstacles: Box[], tracks: Segment[], frame: Box): number {
-  let cost = Math.max(0, frame.left - box.left, box.right - frame.right) * OUT_OF_FRAME_COST;
-
+function getCost(
+  box: Box,
+  obstacles: Box[],
+  tracks: Segment[],
+  frame: Surroundings['frame'],
+): number {
+  let cost = 0;
+  if (frame) {
+    cost += Math.max(0, frame.left - box.left, box.right - frame.right) * OUT_OF_FRAME_COST;
+  }
   for (const obstacle of obstacles) {
     if (isOverlapping(box, enlarge(obstacle, -OVERLAP_TOLERANCE))) cost += OVERLAP_COST;
     else if (isOverlapping(box, enlarge(obstacle, TOO_CLOSE))) cost += TOO_CLOSE_COST;
@@ -183,14 +206,29 @@ function lookAroundNetwork(zoom: number): Surroundings {
   return lookAround(zoom, markers, paths);
 }
 
-/** Quand une ligne est ouverte, le reste du réseau s'efface : ses noms peuvent passer dessus. */
-function lookAroundLine(zoom: number, line: Line): Surroundings {
-  const laneSize = getLaneSize(zoom);
-  const markers = getStops(line).map((stop): [Station, Marker] => [
-    stop,
-    createMarker(zoom, getStopPosition(stop, line, laneSize), { lanes: 0, angle: 0 }),
+function lookAroundHighlight(
+  zoom: number,
+  { stops, tracks }: Highlight,
+  freeWidth: number,
+): Surroundings {
+  const markers = stops.map(({ station, role, position, span }): [Station, Marker] => [
+    station,
+    createMarker(zoom, position, span, EXTRA_STATION_SIZE[role]),
   ]);
-  return lookAround(zoom, markers, getFullPaths(line, laneSize));
+  const around = lookAround(
+    zoom,
+    markers,
+    tracks.flatMap(({ paths }) => paths),
+  );
+  return { ...around, frame: getFrame(around.tracks, freeWidth) };
+}
+
+/** MapView met les tracés au milieu de la zone libre, avec une marge minimale de chaque côté. */
+function getFrame(tracks: Segment[], freeWidth: number) {
+  const xs = tracks.flatMap(({ from, to }) => [from.x, to.x]);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  const margin = Math.max(VIEW_MARGIN, (freeWidth - (right - left)) / 2);
+  return { left: left - margin, right: right + margin };
 }
 
 function lookAround(
@@ -202,17 +240,16 @@ function lookAround(
   const tracks = paths.flatMap((path) =>
     toSegments(path.map(({ x, z }) => ({ x: x * scale, z: z * scale }))),
   );
-
-  const bounds = getBounds(markers.map(([, marker]) => marker.box));
-  return { zoom, markers: new Map(markers), tracks, frame: enlarge(bounds, VIEW_MARGIN) };
+  return { zoom, markers: new Map(markers), tracks };
 }
 
 function createMarker(
   zoom: number,
   position: BlockPosition,
   { lanes, angle }: StationSpan,
+  extraSize = 0,
 ): Marker {
-  const radius = getStationSize(zoom) / 2 + 1;
+  const radius = (getStationSize(zoom) + extraSize) / 2 + 1;
   const stretch = (lanes * getLaneWidth(zoom)) / 2;
   const halfWidth = Math.abs(Math.cos((angle * Math.PI) / 180)) * stretch + radius;
   const halfHeight = Math.abs(Math.sin((angle * Math.PI) / 180)) * stretch + radius;

@@ -57,6 +57,15 @@ export function getFullPaths(line: Line, laneSize: number): BlockPosition[][] {
     .map((run) => shiftRun(run, laneSize));
 }
 
+/** Tracé d'une partie de ligne, à travers des nœuds qui se suivent, dans un sens ou dans l'autre. */
+export function getPartialPath(line: Line, nodes: TrackNode[], laneSize: number): BlockPosition[] {
+  const run = toPairs(nodes).flatMap(([from, to]) => {
+    const section = sections.get(getKey(from, to));
+    return section ? { from, to, shift: getShift(line, section) } : [];
+  });
+  return shiftRun(run, laneSize);
+}
+
 export function getStationSpan(station: Station): StationSpan {
   return spans.get(station) ?? { lanes: 0, angle: 0 };
 }
@@ -181,7 +190,7 @@ function toPairs(path: TrackNode[]): [TrackNode, TrackNode][] {
 /* --- Tracés décalés ------------------------------------------------------------------------------- */
 
 /** Relie les tronçons décalés d'une ligne en un seul tracé, sans cassure d'un tronçon à l'autre. */
-function shiftRun(run: Step[], laneSize: number): BlockPosition[] {
+function shiftRun(run: Pick<Step, 'from' | 'to' | 'shift'>[], laneSize: number): BlockPosition[] {
   const shifted = run.map(({ from, to, shift }) => ({
     from: move(from, shift, laneSize),
     to: move(to, shift, laneSize),

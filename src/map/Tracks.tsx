@@ -1,5 +1,6 @@
 import type { LatLngTuple, PathOptions } from 'leaflet';
 import { Polyline } from 'react-leaflet';
+import { DARK } from '../transit/colors';
 import type { BlockPosition, Line } from '../transit/types';
 import { blockToLatLng } from './coordinates';
 import { getTrackWidth } from './scale';
@@ -43,6 +44,17 @@ export function Tracks({ tracks, zoom, extraWidth = 0 }: TracksProps) {
           options && <Stroke key={`core-${line.id}`} positions={positions} options={options} />
         );
       })}
+    </>
+  );
+}
+
+/** Chemin à pied : des pointillés, avec le même liseré que les lignes. */
+export function WalkingTrack({ path }: { path: BlockPosition[] }) {
+  const positions = [toPositions(path)];
+  return (
+    <>
+      <Stroke positions={positions} options={{ color: 'white', weight: 11 }} />
+      <Stroke positions={positions} options={{ color: DARK, weight: 6, dashArray: '0.1 9.5' }} />
     </>
   );
 }

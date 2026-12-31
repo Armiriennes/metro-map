@@ -1,72 +1,114 @@
-import { Pane } from 'react-leaflet';
-import { getFullPaths, getStationSpan, getStopPosition } from '../transit/bundles';
-import { getStops } from '../transit/network';
+import { Pane, useMap } from 'react-leaflet';
+import { getStationSpan } from '../transit/bundles';
+import type { Trip, TripEnds } from '../transit/trips';
 import type { Line, Station } from '../transit/types';
-import { getSelectionLabels } from './labels';
-import { getLaneSize, getLaneWidth, getStationSize } from './scale';
+import { getFreeArea } from './freeArea';
+import { highlightLine, highlightTrip } from './highlight';
+import type { Highlight, HighlightedStop } from './highlight';
+import { getHighlightLabels } from './labels';
+import { EXTRA_STATION_SIZE, getLaneSize, getLaneWidth, getStationSize } from './scale';
 import { StationMarker } from './StationMarker';
 import { StationTooltip } from './StationTooltip';
-import { Tracks } from './Tracks';
+import { Tracks, WalkingTrack } from './Tracks';
 import { useZoom } from './useZoom';
 
-/** La station choisie et les traits de la ligne ouverte sont un peu plus gros que le reste. */
-const EXTRA_STATION_SIZE = 9;
+/** Les traits qui ressortent sont un peu plus épais que les autres. */
 const EXTRA_TRACK_WIDTH = 3;
+
+const LOOKS = {
+  stop: 'plain',
+  transfer: 'plain',
+  departure: 'strong',
+  arrival: 'arrival',
+} as const;
 
 interface SelectionProps {
   station: Station | null;
   line: Line | null;
+  tripEnds: TripEnds | null;
+  trip: Trip | null;
   onSelectStation: (station: Station) => void;
 }
 
-/** Ce qui ressort par-dessus le réseau : la ligne ouverte et la station choisie. */
-export function Selection({ station, line, onSelectStation }: SelectionProps) {
+/** Ce qui ressort par-dessus le réseau : la ligne ouverte ou l'itinéraire, et la station choisie. */
+export function Selection({ station, line, tripEnds, trip, onSelectStation }: SelectionProps) {
+  const map = useMap();
   const zoom = useZoom();
-  const laneSize = getLaneSize(zoom);
-  const size = getStationSize(zoom);
-  const stops = line ? getStops(line) : [];
-  const labels = getSelectionLabels(zoom, line, station);
+  const { tracks, stops } = getHighlight(line, tripEnds, trip, getLaneSize(zoom));
+  const freeWidth = getFreeArea(map, line !== null).getSize().x;
+  const labels = getHighlightLabels(zoom, { tracks, stops }, station, freeWidth);
+  const isApart = station !== null && !stops.some((stop) => stop.station === station);
 
   return (
     <>
-      <Pane name="selected-line" style={{ zIndex: 610 }}>
-        {line && (
-          <Tracks
-            tracks={[{ line, paths: getFullPaths(line, laneSize) }]}
-            zoom={zoom}
-            extraWidth={EXTRA_TRACK_WIDTH}
-          />
+      <Pane name="highlighted-tracks" style={{ zIndex: 610 }}>
+        {tracks.map(({ line, paths }, index) =>
+          line ? (
+            <Tracks
+              key={index}
+              tracks={[{ line, paths }]}
+              zoom={zoom}
+              extraWidth={EXTRA_TRACK_WIDTH}
+            />
+          ) : (
+            <WalkingTrack key={index} path={paths[0]} />
+          ),
         )}
       </Pane>
 
-      <Pane name="selected-stations" style={{ zIndex: 620 }}>
-        {line &&
-          stops.map((stop) => (
-            <StationMarker
-              key={stop.id}
-              station={stop}
-              position={getStopPosition(stop, line, laneSize)}
-              size={stop === station ? size + EXTRA_STATION_SIZE : size}
-              label={labels.get(stop)}
-              isSelected={stop === station}
-              onSelect={onSelectStation}
-            >
-              <StationTooltip station={stop} />
-            </StationMarker>
-          ))}
-        {station && !stops.includes(station) && (
+      <Pane name="highlighted-stations" style={{ zIndex: 620 }}>
+        {stops.map((stop) => (
+          <StationMarker
+            key={stop.station.id}
+            {...getMarker(stop, stop.station === station, zoom)}
+            label={labels.get(stop.station)}
+            onSelect={onSelectStation}
+          >
+            <StationTooltip station={stop.station} />
+          </StationMarker>
+        ))}
+        {isApart && (
           <StationMarker
             key={station.id}
             station={station}
-            size={size + EXTRA_STATION_SIZE}
+            size={getStationSize(zoom) + EXTRA_STATION_SIZE.selected}
             stretch={getStationSpan(station).lanes * getLaneWidth(zoom)}
             angle={getStationSpan(station).angle}
+            look="strong"
             label={labels.get(station)}
-            isSelected
             onSelect={onSelectStation}
           />
         )}
       </Pane>
     </>
   );
+}
+
+/** Une ligne ouverte passe devant l'itinéraire, qui revient quand on la ferme. */
+function getHighlight(
+  line: Line | null,
+  tripEnds: TripEnds | null,
+  trip: Trip | null,
+  laneSize: number,
+): Highlight {
+  if (line) return highlightLine(line, laneSize);
+  if (tripEnds) return highlightTrip(tripEnds, trip, laneSize);
+  return { tracks: [], stops: [] };
+}
+
+function getMarker(
+  { station, role, position, span }: HighlightedStop,
+  isSelected: boolean,
+  zoom: number,
+) {
+  const look = LOOKS[role];
+  return {
+    station,
+    position,
+    size: getStationSize(zoom) + EXTRA_STATION_SIZE[isSelected ? 'selected' : role],
+    stretch: span.lanes * getLaneWidth(zoom),
+    angle: span.angle,
+    look: isSelected && look === 'plain' ? 'strong' : look,
+    isNameKept: role !== 'stop',
+  } as const;
 }

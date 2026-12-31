@@ -6,12 +6,17 @@ import { StationPanel } from './column/StationPanel';
 import { COLUMN_WIDTH, PANEL_MARGIN, PLAN_HEIGHT } from './layout';
 import { MetroMap } from './map/MetroMap';
 import { LinePlanPanel } from './plan/LinePlanPanel';
+import { FoldedTrip } from './trip/FoldedTrip';
+import { TripPanel } from './trip/TripPanel';
+import { useTrips } from './trip/useTrips';
 import { useStoredFlag } from './ui/useStoredFlag';
 import { usePanels } from './usePanels';
 
 export function App() {
-  const { station, line, openStation, openLine, closeStation, closeLine } = usePanels();
+  const { station, line, tripEnds, ...panels } = usePanels();
   const [areNamesShown, setAreNamesShown] = useStoredFlag('noms-des-stations', true);
+  const [isAccessibleOnly, setIsAccessibleOnly] = useStoredFlag('stations-accessibles', false);
+  const { trips, trip, selectTrip } = useTrips(tripEnds, isAccessibleOnly);
 
   const layout = {
     '--column-width': `${COLUMN_WIDTH}px`,
@@ -24,29 +29,55 @@ export function App() {
       <MetroMap
         station={station}
         line={line}
+        tripEnds={tripEnds}
+        trip={trip}
         areNamesShown={areNamesShown}
-        onSelectStation={openStation}
-        onSelectLine={openLine}
-        onBackgroundClick={closeStation}
+        isAccessibleOnly={tripEnds !== null && isAccessibleOnly}
+        onSelectStation={panels.selectStation}
+        onSelectLine={panels.openLine}
+        onBackgroundClick={panels.closeStation}
       />
 
       <div className={styles.column}>
-        <SearchBox onSelectStation={openStation} />
+        {!tripEnds && (
+          <SearchBox onSelectStation={panels.openStation} onPlanTrip={() => panels.planTrip({})} />
+        )}
+        {tripEnds && !station && (
+          <TripPanel
+            ends={tripEnds}
+            trips={trips}
+            trip={trip}
+            activeLine={line}
+            isAccessibleOnly={isAccessibleOnly}
+            onChangeEnds={panels.planTrip}
+            onToggleAccessible={setIsAccessibleOnly}
+            onSelectTrip={selectTrip}
+            onSelectStation={panels.openStation}
+            onSelectLine={panels.openLine}
+            onClose={panels.closeTrip}
+          />
+        )}
+        {tripEnds && station && (
+          <FoldedTrip ends={tripEnds} trip={trip} onUnfold={panels.closeStation} />
+        )}
+
         <LinesCard
           activeLine={line}
-          isAboveStation={station !== null}
+          isSharingColumn={station !== null || tripEnds !== null}
           areNamesShown={areNamesShown}
-          onSelectLine={openLine}
+          onSelectLine={panels.openLine}
           onToggleNames={setAreNamesShown}
         />
+
         {station && (
           <StationPanel
             key={station.id}
             station={station}
             activeLine={line}
-            onSelectLine={openLine}
-            onSelectStation={openStation}
-            onClose={closeStation}
+            onSelectLine={panels.openLine}
+            onSelectStation={panels.openStation}
+            onPlanTrip={panels.planTrip}
+            onClose={panels.closeStation}
           />
         )}
       </div>
@@ -56,9 +87,9 @@ export function App() {
           key={line.id}
           line={line}
           station={station}
-          onSelectStation={openStation}
-          onSelectLine={openLine}
-          onClose={closeLine}
+          onSelectStation={panels.selectStation}
+          onSelectLine={panels.openLine}
+          onClose={panels.closeLine}
         />
       )}
     </div>
