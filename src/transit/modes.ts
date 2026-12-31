@@ -63,7 +63,7 @@ const MODES: Record<string, TransportMode | undefined> = {
   },
   Telecabine: CABLE,
   Funiculaire: CABLE,
-  Tram: { label: 'Tram', badge: 'bars', track: 'hollow', width: 1, speed: MINECART_SPEED },
+  Tram: { label: 'Tram', badge: 'bars', track: 'hollow', width: 1.6, speed: 1.6 },
 };
 
 export function getMode(type: string): TransportMode {

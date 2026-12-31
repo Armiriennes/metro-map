@@ -273,7 +273,7 @@
     "z": 160,
     "isStation": 1,
     "name": "Château",
-    "lines": [3, 8, 28]
+    "lines": [3, 8, 28, 33]
   },
   {
     "id": 38,
@@ -281,7 +281,7 @@
     "z": 10,
     "isStation": 1,
     "name": "Armire",
-    "lines": [3, 4],
+    "lines": [3, 4, 33],
     "isPedestrianLinked": 1,
     "PedestrianLinksToNode": 12
   },
@@ -291,7 +291,7 @@
     "z": -50,
     "isStation": 1,
     "name": "Pêche",
-    "lines": [3, 4]
+    "lines": [3, 4, 33]
   },
   {
     "id": 40,
@@ -365,11 +365,11 @@
   },
   {
     "id": 50,
-    "x": -5,
+    "x": 10,
     "z": -130,
     "isStation": 1,
     "name": "Usines",
-    "lines": [9, 27]
+    "lines": [9, 27, 33]
   },
   {
     "id": 51,
@@ -413,7 +413,7 @@
     "z": -555,
     "isStation": 1,
     "name": "Jungle",
-    "lines": [4]
+    "lines": [4,10]
   },
   {
     "id": 57,
@@ -1359,7 +1359,7 @@
     "z": 100,
     "isStation": 1,
     "name": "Carillon",
-    "lines": [28]
+    "lines": [28,33]
   },
   {
     "id": 190,
@@ -1468,7 +1468,7 @@
     "z": -140,
     "isStation": 1,
     "name": "Cap de la Chevre",
-    "lines" : [30]
+    "lines" : [28]
   },
   {
     "id": 206,
@@ -1508,8 +1508,9 @@
     "x": -555,
     "z": -1050,
     "isStation": 1,
-    "name": "Embarcadere",
-    "lines" : [30]
+    "name": "Embarcadère",
+    "lines" : [30],
+    "isAccessible" : 1
   },
   {
     "id": 212,
@@ -1735,5 +1736,43 @@
     "isStation": 1,
     "name": "Lac de Lanoux",
     "lines" : [1]
+  },
+  {
+    "id": 241,
+    "x": -180,
+    "z": -400,
+    "isStation": 1,
+    "name": "Viaducs",
+    "lines" : [10]
+  },
+  {
+    "id": 242,
+    "x": 10,
+    "z": -80,
+    "isStation": 1,
+    "name": "Tatoux",
+    "lines" : [33]
+  },
+  {
+    "id": 243,
+    "x": 10,
+    "z": -60,
+    "isStation": 0,
+    "lines" : [33]
+  },
+  {
+    "id": 244,
+    "x": 10,
+    "z": 20,
+    "isStation": 0,
+    "lines" : [33]
+  },
+  {
+    "id": 245,
+    "x": 10,
+    "z": 60,
+    "isStation": 1,
+    "name": "Hexasquare",
+    "lines" : [33]
   }
 ]
