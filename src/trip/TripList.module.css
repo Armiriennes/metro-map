@@ -1,5 +1,4 @@
 .list {
-  overflow-y: auto;
   padding: 4px 0;
   border-top: 1px solid var(--border-soft);
 }

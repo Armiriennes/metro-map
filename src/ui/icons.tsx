@@ -65,6 +65,17 @@ export function TripIcon() {
   );
 }
 
+/** Un trajet sans détour. */
+export function DirectIcon() {
+  return (
+    <Icon viewBox="0 0 16 16" width={14}>
+      <circle cx="3.5" cy="8" r="2.5" />
+      <circle cx="12.5" cy="8" r="2.5" fill="currentColor" />
+      <path d="M6 8h4" />
+    </Icon>
+  );
+}
+
 /** Viseur : suivre un joueur. */
 export function TargetIcon() {
   return (

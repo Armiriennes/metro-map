@@ -52,14 +52,15 @@ Le calcul avance par tours, et chaque tour ajoute un véhicule. C'est le princip
 2. Au tour suivant, on repart de ces stations avec un véhicule de plus. Si l'on arrive quelque part plus tôt qu'avant, le nouveau temps remplace l'ancien. On laisse tomber les stations que l'on atteint plus tard que l'arrivée : elles ne peuvent plus servir.
 3. On s'arrête quand un tour n'améliore plus rien.
 
-On propose le meilleur trajet de chaque tour : le plus rapide, et ceux avec moins de correspondances.
+On propose le meilleur trajet de chaque tour. Le premier de la liste est le plus rapide ou, avec « Le moins de correspondances », celui qui en a le moins, même s'il est plus long.
 
 | Règle                                                                                                           | Où la changer                                |
 | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Le temps à bord est la longueur du tracé divisée par la vitesse du mode de transport                            | `MODES`, dans `transit/modes.ts`             |
 | Une correspondance prend 30 secondes                                                                            | `TRANSFER_DURATION`, dans `transit/trips.ts` |
 | On ne marche qu'entre deux stations reliées à pied, à 4,317 blocs par seconde                                   | `WALKING_SPEED`, dans `transit/rides.ts`     |
-| Le tram est toujours proposé au départ ou à l'arrivée de ses stations, et jamais pris entre deux véhicules      | `isLocal`, dans `MODES`                      |
+| Le tram est si lent qu'on ne le prend que pour quitter ou rejoindre une station que rien d'autre ne dessert     | `isLocal`, dans `MODES`                      |
+| Un mode de transport barré dans le panneau n'est jamais pris                                                    | `findTrips`, dans `transit/trips.ts`         |
 | Avec « Stations accessibles seulement », on ne monte, ne change et ne descend que dans des stations accessibles | `isAccessible`, dans `data/nodes.json`       |
 
 ## Organisation du code
@@ -74,7 +75,7 @@ src/
 ├── transit/       le réseau : lecture des JSON, modes, voies partagées, tracés, plan d'une ligne, recherche, itinéraires
 ├── map/           la carte et ses couches
 ├── column/        colonne de gauche : recherche, liste des lignes, fiche d'une station
-├── trip/          itinéraire, dans la même colonne : départ et arrivée, trajets proposés, étapes
+├── trip/          itinéraire, dans la même colonne : départ et arrivée, réglages, trajets proposés, étapes
 ├── plan/          plan d'une ligne, en bas de l'écran
 ├── players/       joueurs connectés : lecture, liste, repères sur la carte, suivi
 ├── ui/            pastilles de lignes, icônes, boutons, champ qui trouve une station

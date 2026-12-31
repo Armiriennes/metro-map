@@ -8,19 +8,20 @@ import { SHOW_PLAYERS } from './config';
 import { MetroMap } from './map/MetroMap';
 import { LinePlanPanel } from './plan/LinePlanPanel';
 import { PlayersCard } from './players/PlayersCard';
+import { DEFAULT_TRIP_OPTIONS } from './transit/trips';
 import { FoldedTrip } from './trip/FoldedTrip';
 import { TripPanel } from './trip/TripPanel';
 import { useTrips } from './trip/useTrips';
-import { useStoredFlag } from './ui/useStoredFlag';
+import { useStored } from './ui/useStored';
 import { usePanels } from './usePanels';
 
 export function App() {
   const { station, line, tripEnds, followed, ...panels } = usePanels();
-  const [areLinesShown, setAreLinesShown] = useStoredFlag('lignes', true);
-  const [areNamesShown, setAreNamesShown] = useStoredFlag('noms-des-stations', true);
-  const [arePlayersShown, setArePlayersShown] = useStoredFlag('joueurs', true);
-  const [isAccessibleOnly, setIsAccessibleOnly] = useStoredFlag('stations-accessibles', false);
-  const { trips, trip, selectTrip } = useTrips(tripEnds, isAccessibleOnly);
+  const [areLinesShown, setAreLinesShown] = useStored('lignes', true);
+  const [areNamesShown, setAreNamesShown] = useStored('noms-des-stations', true);
+  const [arePlayersShown, setArePlayersShown] = useStored('joueurs', true);
+  const [tripOptions, setTripOptions] = useStored('options-itineraire', DEFAULT_TRIP_OPTIONS);
+  const { trips, trip, selectTrip } = useTrips(tripEnds, tripOptions);
 
   const isSharingColumn = station !== null || tripEnds !== null;
   const layout = {
@@ -39,7 +40,7 @@ export function App() {
         areLinesShown={areLinesShown}
         areNamesShown={areNamesShown}
         arePlayersShown={SHOW_PLAYERS && arePlayersShown}
-        isAccessibleOnly={tripEnds !== null && isAccessibleOnly}
+        isAccessibleOnly={tripEnds !== null && tripOptions.isAccessibleOnly}
         followed={followed}
         onSelectStation={panels.selectStation}
         onSelectLine={panels.openLine}
@@ -54,12 +55,12 @@ export function App() {
         {tripEnds && !station && (
           <TripPanel
             ends={tripEnds}
+            options={tripOptions}
             trips={trips}
             trip={trip}
             activeLine={line}
-            isAccessibleOnly={isAccessibleOnly}
             onChangeEnds={panels.planTrip}
-            onToggleAccessible={setIsAccessibleOnly}
+            onChangeOptions={setTripOptions}
             onSelectTrip={selectTrip}
             onSelectStation={panels.openStation}
             onSelectLine={panels.openLine}

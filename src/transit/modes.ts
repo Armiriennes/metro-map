@@ -14,8 +14,8 @@ export interface TransportMode {
   /** Vitesse moyenne en blocs par seconde, pour estimer le temps de parcours. */
   speed: number;
   /**
-   * Vrai pour un mode lent, qui ne dessert que ses propres arrêts. Un itinéraire ne le prend qu'au
-   * départ ou à l'arrivée, jamais entre deux véhicules. En échange, il y est toujours proposé.
+   * Vrai pour un mode si lent qu'un itinéraire l'évite. Il ne le prend que pour partir d'une station
+   * que rien d'autre ne dessert, ou pour y arriver.
    */
   isLocal?: boolean;
   /** Raccourcit le nom de la ligne pour qu'il tienne dans la pastille. */

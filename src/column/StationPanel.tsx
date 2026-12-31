@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import type { TripEnds } from '../transit/trips';
 import type { Line, Station } from '../transit/types';
 import { CloseButton } from '../ui/CloseButton';
@@ -6,6 +5,7 @@ import { EndMarker } from '../ui/EndMarker';
 import { AccessibleIcon, ChevronIcon, WalkIcon } from '../ui/icons';
 import { LineBadge } from '../ui/LineBadge';
 import { LineTitle } from '../ui/LineTitle';
+import { useActiveLineInView } from '../ui/useActiveLineInView';
 import { useCopy } from '../ui/useCopy';
 import styles from './StationPanel.module.css';
 import { StationPhoto } from './StationPhoto';
@@ -30,12 +30,7 @@ export function StationPanel({
   onClose,
 }: StationPanelProps) {
   const { lines, walkingTransfer } = station;
-  const scroller = useRef<HTMLDivElement>(null);
-
-  // Le plan raccourcit la fiche : la ligne que l'on vient d'ouvrir doit y rester visible.
-  useEffect(() => {
-    scroller.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
-  }, [activeLine]);
+  const scroller = useActiveLineInView(activeLine);
 
   return (
     <aside className={styles.panel} aria-label={`Station ${station.name}`}>

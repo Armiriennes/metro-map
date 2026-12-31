@@ -1,7 +1,8 @@
 import { formatNumber } from '../transit/format';
 import { getRides, getWalk } from '../transit/rides';
 import { findNearest } from '../transit/search';
-import type { TripEnds } from '../transit/trips';
+import { findTrips } from '../transit/trips';
+import type { TripEnds, TripOptions } from '../transit/trips';
 import type { Station } from '../transit/types';
 import { EndMarker } from '../ui/EndMarker';
 import styles from './NoTrip.module.css';
@@ -9,19 +10,38 @@ import styles from './NoTrip.module.css';
 interface NoTripProps {
   from: Station;
   to: Station;
-  isAccessibleOnly: boolean;
-  onChange: (ends: Partial<TripEnds>) => void;
+  options: TripOptions;
+  onChangeEnds: (ends: Partial<TripEnds>) => void;
+  onChangeOptions: (options: TripOptions) => void;
 }
 
-/** Dit pourquoi il n'y a pas de trajet, et propose une station voisine à la place d'une non accessible. */
-export function NoTrip({ from, to, isAccessibleOnly, onChange }: NoTripProps) {
+/** Dit pourquoi il n'y a pas de trajet, et propose de quoi en trouver un. */
+export function NoTrip({ from, to, options, onChangeEnds, onChangeOptions }: NoTripProps) {
+  const { excludedModes, isAccessibleOnly } = options;
+
   if (isAccessibleOnly && !(from.isAccessible && to.isAccessible)) {
     return (
       <div className={styles.message} role="status">
         {!from.isAccessible && (
-          <Replacement end="from" station={from} other={to} onChange={onChange} />
+          <Replacement end="from" station={from} other={to} onChange={onChangeEnds} />
         )}
-        {!to.isAccessible && <Replacement end="to" station={to} other={from} onChange={onChange} />}
+        {!to.isAccessible && (
+          <Replacement end="to" station={to} other={from} onChange={onChangeEnds} />
+        )}
+      </div>
+    );
+  }
+
+  const allModes = { ...options, excludedModes: [] };
+  if (excludedModes.length > 0 && findTrips(from, to, allModes).length > 0) {
+    return (
+      <div className={styles.message} role="status">
+        <div>
+          <strong className={styles.title}>Aucun trajet sans {excludedModes.join(' ni ')}</strong>
+          <button className={styles.remedy} onClick={() => onChangeOptions(allModes)}>
+            Reprendre tous les modes
+          </button>
+        </div>
       </div>
     );
   }
@@ -62,7 +82,7 @@ function Replacement({ end, station, other, onChange }: ReplacementProps) {
     <div>
       <strong className={styles.title}>{station.name} n'est pas accessible</strong>
       {nearest && (
-        <button className={styles.nearest} onClick={() => onChange({ [end]: nearest.station })}>
+        <button className={styles.remedy} onClick={() => onChange({ [end]: nearest.station })}>
           <EndMarker end={end} size={12} />
           <span>Plutôt {nearest.station.name}</span>
           <span className={styles.distance}>à {formatNumber(nearest.distance)} blocs</span>
