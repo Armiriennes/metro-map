@@ -67,22 +67,24 @@ On propose le meilleur trajet de chaque tour. Le premier de la liste est le plus
 
 ```
 src/
-├── App.tsx        assemble la carte et les panneaux
-├── usePanels.ts   ce qui est ouvert : itinéraire, fiche d'une station, plan d'une ligne, joueur suivi
-├── layout.ts      place prise par les panneaux
-├── config.ts      adresses, tuiles, zooms, bordure du monde
-├── data/          les stations et les virages dans nodes.json, un fichier par ligne dans lines/
-├── transit/       le réseau : lecture des JSON, modes, voies partagées, tracés, plan d'une ligne, recherche, itinéraires
-├── map/           la carte et ses couches
-├── column/        colonne de gauche : recherche, liste des lignes, fiche d'une station
-├── trip/          itinéraire, dans la même colonne : départ et arrivée, réglages, trajets proposés, étapes
-├── plan/          plan d'une ligne, en bas de l'écran
-├── players/       joueurs connectés : lecture, liste, repères sur la carte, suivi
-├── ui/            pastilles de lignes, icônes, boutons, champ qui trouve une station
-└── assets/        police et photos des stations
+├── App.tsx           assemble la carte et les panneaux
+├── usePanels.ts      ce qui est ouvert : itinéraire, fiche d'une station, plan d'une ligne, joueur suivi
+├── useShownModes.ts  modes de transport affichés sur la carte
+├── layout.ts         place prise par les panneaux
+├── config.ts         adresses, tuiles, zooms, bordure du monde
+├── data/             les stations et les virages dans nodes.json, un fichier par ligne dans lines/
+├── transit/          le réseau : lecture des JSON, modes, ce qui est affiché, voies partagées, tracés, plan d'une ligne, recherche, itinéraires
+├── map/              la carte et ses couches
+├── column/           colonne de gauche : recherche, liste des lignes, fiche d'une station
+├── trip/             itinéraire, dans la même colonne : départ et arrivée, réglages, trajets proposés, étapes
+├── plan/             plan d'une ligne, en bas de l'écran
+├── players/          joueurs connectés : lecture, liste, repères sur la carte, suivi
+├── ui/               pastilles de lignes, icônes, boutons, champ qui trouve une station
+└── assets/           police et photos des stations
 ```
 
 - `transit/` ne dépend ni de React ni de Leaflet. Le format des JSON est décrit dans `data/records.ts`, et seul `transit/network.ts` s'en sert.
+- Le dessin du réseau dépend des modes de transport affichés (`transit/shownNetwork.ts`). En masquer un resserre les lignes qui restent, et fait disparaître les stations qu'il est seul à desservir.
 - Chaque composant a son fichier `.module.css` à côté de lui.
 - Ce qui change souvent, comme les coordonnées de la souris, garde son état dans son propre composant : le reste de la carte n'est pas redessiné.
 

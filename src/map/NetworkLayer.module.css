@@ -3,11 +3,6 @@
   transition: opacity 0.2s;
 }
 
-/* Interrupteur « Lignes » : le réseau reste prêt à réapparaître tout de suite. */
-:global([data-lines='hidden']) :is(.tracks, .stations) {
-  display: none;
-}
-
 /* Quand une ligne ou un trajet ressort, le reste du réseau s'efface et perd ses noms. */
 
 :global([data-highlighting='true']) .tracks {

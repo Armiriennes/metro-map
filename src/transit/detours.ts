@@ -27,6 +27,7 @@ import {
   stretchAround,
 } from './geometry';
 import { isStation } from './network';
+import type { ShownNetwork } from './shownNetwork';
 import type { BlockPosition, Line, Station } from './types';
 
 /** Tracé d'un parcours, et la longueur parcourue en arrivant à chacun de ses nœuds. */
@@ -72,6 +73,7 @@ const LENGTH_COST = 0.25;
 const OVERLAP_COST = 5;
 
 export function avoidStations(
+  network: ShownNetwork,
   line: Line,
   passages: Passage[],
   course: Course,
@@ -79,7 +81,7 @@ export function avoidStations(
 ): Course {
   const nodes = [...passages.slice(0, 1).map(({ from }) => from), ...passages.map(({ to }) => to)];
   const stops = nodes.flatMap((node, index) => (isStoppingAt(line, node) ? index : []));
-  const bypasses = findBypasses(line, passages, laneSize);
+  const bypasses = findBypasses(network, line, passages, laneSize);
 
   return bypasses.reduce((current, bypass) => {
     // Le détour tient entre l'arrêt d'avant et celui d'après, où la ligne est dans sa file.
@@ -127,19 +129,33 @@ function findDetour(
     .reduce((best, other) => (other.cost < best.cost ? other : best));
 }
 
-function findBypasses(line: Line, passages: Passage[], laneSize: number): Bypass[] {
+function findBypasses(
+  network: ShownNetwork,
+  line: Line,
+  passages: Passage[],
+  laneSize: number,
+): Bypass[] {
   return passages.slice(1).flatMap((after, index) => {
     const station = after.from;
-    if (!isStation(station) || isStoppingAt(line, station)) return [];
+    // Rien à contourner si la station a disparu avec les modes masqués.
+    if (!isStation(station) || !network.stations.includes(station)) return [];
+    if (isStoppingAt(line, station)) return [];
 
-    const { side, clearance } = getBypass(line, station, passages[index], after);
-    return { index: index + 1, side, obstacles: getObstacles(station, clearance, laneSize) };
+    const { side, clearance } = getBypass(network, line, station, passages[index], after);
+    const obstacles = getObstacles(network, station, clearance, laneSize);
+    return { index: index + 1, side, obstacles };
   });
 }
 
 /** De quel côté une ligne contourne une station, et à quelle distance de sa pastille, en files. */
-function getBypass(line: Line, station: Station, before: Passage, after: Passage) {
-  const { shift } = getStationSpan(station);
+function getBypass(
+  network: ShownNetwork,
+  line: Line,
+  station: Station,
+  before: Passage,
+  after: Passage,
+) {
+  const { shift } = getStationSpan(network, station);
   const both = [before, after];
 
   // Elle passe du côté où elle est déjà. En plein milieu, elle coupe le virage.
@@ -165,9 +181,14 @@ function getBypass(line: Line, station: Station, before: Passage, after: Passage
   return { side, clearance };
 }
 
-function getObstacles(station: Station, clearance: number, laneSize: number): Obstacle[] {
-  const { lanes, angle } = getStationSpan(station);
-  const middle = getStationPosition(station, laneSize);
+function getObstacles(
+  network: ShownNetwork,
+  station: Station,
+  clearance: number,
+  laneSize: number,
+): Obstacle[] {
+  const { lanes, angle } = getStationSpan(network, station);
+  const middle = getStationPosition(network, station, laneSize);
   const radius = clearance * laneSize;
 
   return [-lanes / 2, lanes / 2].map((lane) => {

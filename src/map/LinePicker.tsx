@@ -2,6 +2,7 @@ import type { LatLng, LeafletMouseEvent, Point } from 'leaflet';
 import { memo, useEffect, useState } from 'react';
 import { Pane, Popup, useMap, useMapEvents } from 'react-leaflet';
 import { LEFT_INSET, PANEL_MARGIN, PLAN_HEIGHT } from '../layout';
+import type { ShownNetwork } from '../transit/shownNetwork';
 import { getFullPaths } from '../transit/tracks';
 import type { Line } from '../transit/types';
 import { LineTitle } from '../ui/LineTitle';
@@ -13,18 +14,17 @@ import { Tracks } from './Tracks';
 import { useZoom } from './useZoom';
 
 interface LinePickerProps {
-  /** Faux quand les lignes sont cachées : il n'y a alors rien à viser. */
-  isEnabled: boolean;
+  network: ShownNetwork;
   onSelectLine: (line: Line) => void;
   /** Clic sur la carte, loin de toute ligne et de toute station. */
   onBackgroundClick: () => void;
 }
 
 /**
- * Rend les lignes cliquables. La plus proche du curseur ressort et montre ses terminus.
+ * Rend les lignes affichées cliquables. La plus proche du curseur ressort et montre ses terminus.
  * Si plusieurs lignes ne font qu'un trait à cet endroit, un clic propose de choisir.
  */
-export function LinePicker({ isEnabled, onSelectLine, onBackgroundClick }: LinePickerProps) {
+export function LinePicker({ network, onSelectLine, onBackgroundClick }: LinePickerProps) {
   const map = useMap();
   const zoom = useZoom();
   const [hovered, setHovered] = useState<{ lines: Line[]; at: Point } | null>(null);
@@ -32,8 +32,8 @@ export function LinePicker({ isEnabled, onSelectLine, onBackgroundClick }: LineP
   const isHovering = hovered !== null;
 
   function getLinesUnder({ latlng, originalEvent }: LeafletMouseEvent): Line[] {
-    if (!isEnabled || isAboveMap(originalEvent)) return [];
-    return pickLines(latLngToPosition(latlng), zoom);
+    if (isAboveMap(originalEvent)) return [];
+    return pickLines(network, latLngToPosition(latlng), zoom);
   }
 
   useMapEvents({
@@ -64,7 +64,7 @@ export function LinePicker({ isEnabled, onSelectLine, onBackgroundClick }: LineP
   return (
     <>
       <Pane name="hovered-lines" style={{ zIndex: 420 }}>
-        {hovered && <HoveredLines lines={hovered.lines} zoom={zoom} />}
+        {hovered && <HoveredLines network={network} lines={hovered.lines} zoom={zoom} />}
       </Pane>
 
       {hovered && !choice && <LineHint lines={hovered.lines} at={hovered.at} />}
@@ -98,8 +98,15 @@ export function LinePicker({ isEnabled, onSelectLine, onBackgroundClick }: LineP
   );
 }
 
-const HoveredLines = memo(function HoveredLines({ lines, zoom }: { lines: Line[]; zoom: number }) {
-  const tracks = lines.map((line) => ({ line, paths: getFullPaths(line, getLaneSize(zoom)) }));
+interface HoveredLinesProps {
+  network: ShownNetwork;
+  lines: Line[];
+  zoom: number;
+}
+
+const HoveredLines = memo(function HoveredLines({ network, lines, zoom }: HoveredLinesProps) {
+  const laneSize = getLaneSize(zoom);
+  const tracks = lines.map((line) => ({ line, paths: getFullPaths(network, line, laneSize) }));
   return <Tracks tracks={tracks} zoom={zoom} extraWidth={2.5} />;
 });
 

@@ -1,5 +1,6 @@
 import { Pane, useMap } from 'react-leaflet';
 import { getStationPosition, getStationSpan } from '../transit/bundles';
+import type { ShownNetwork } from '../transit/shownNetwork';
 import type { Trip, TripEnds } from '../transit/trips';
 import type { Line, Station } from '../transit/types';
 import { getFreeArea } from './freeArea';
@@ -23,6 +24,7 @@ const LOOKS = {
 } as const;
 
 interface SelectionProps {
+  network: ShownNetwork;
   station: Station | null;
   line: Line | null;
   tripEnds: TripEnds | null;
@@ -31,12 +33,19 @@ interface SelectionProps {
 }
 
 /** Ce qui ressort par-dessus le réseau : la ligne ouverte ou l'itinéraire, et la station choisie. */
-export function Selection({ station, line, tripEnds, trip, onSelectStation }: SelectionProps) {
+export function Selection({
+  network,
+  station,
+  line,
+  tripEnds,
+  trip,
+  onSelectStation,
+}: SelectionProps) {
   const map = useMap();
   const zoom = useZoom();
-  const { tracks, stops } = getHighlight(line, tripEnds, trip, getLaneSize(zoom));
+  const { tracks, stops } = getHighlight(network, line, tripEnds, trip, getLaneSize(zoom));
   const freeWidth = getFreeArea(map, line !== null).getSize().x;
-  const labels = getHighlightLabels(zoom, { tracks, stops }, station, freeWidth);
+  const labels = getHighlightLabels(network, zoom, { tracks, stops }, station, freeWidth);
   const isApart = station !== null && !stops.some((stop) => stop.station === station);
 
   return (
@@ -71,10 +80,10 @@ export function Selection({ station, line, tripEnds, trip, onSelectStation }: Se
           <StationMarker
             key={station.id}
             station={station}
-            position={getStationPosition(station, getLaneSize(zoom))}
+            position={getStationPosition(network, station, getLaneSize(zoom))}
             size={getStationSize(zoom) + EXTRA_STATION_SIZE.selected}
-            stretch={getStationSpan(station).lanes * getLaneWidth(zoom)}
-            angle={getStationSpan(station).angle}
+            stretch={getStationSpan(network, station).lanes * getLaneWidth(zoom)}
+            angle={getStationSpan(network, station).angle}
             look="strong"
             label={labels.get(station)}
             onSelect={onSelectStation}
@@ -87,13 +96,14 @@ export function Selection({ station, line, tripEnds, trip, onSelectStation }: Se
 
 /** Une ligne ouverte passe devant l'itinéraire, qui revient quand on la ferme. */
 function getHighlight(
+  network: ShownNetwork,
   line: Line | null,
   tripEnds: TripEnds | null,
   trip: Trip | null,
   laneSize: number,
 ): Highlight {
-  if (line) return highlightLine(line, laneSize);
-  if (tripEnds) return highlightTrip(tripEnds, trip, laneSize);
+  if (line) return highlightLine(network, line, laneSize);
+  if (tripEnds) return highlightTrip(network, tripEnds, trip, laneSize);
   return { tracks: [], stops: [] };
 }
 

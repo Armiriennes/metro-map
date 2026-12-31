@@ -474,7 +474,7 @@
     "x": -590,
     "z": -885,
     "isStation": 1,
-    "name": "Moulins a vent",
+    "name": "Moulins à vent",
     "lines": [4, 5, 30]
   },
   {
@@ -1467,7 +1467,7 @@
     "x": 300,
     "z": -140,
     "isStation": 1,
-    "name": "Cap de la Chevre",
+    "name": "Cap de la chèvre ",
     "lines" : [28]
   },
   {
@@ -1523,7 +1523,7 @@
     "x": -570,
     "z": -945,
     "isStation": 1,
-    "name": "Moulin a eau",
+    "name": "Moulin à eau",
     "lines" : [30]
   },
   {
@@ -1751,7 +1751,8 @@
     "z": -80,
     "isStation": 1,
     "name": "Tatoux",
-    "lines" : [33]
+    "lines" : [33],
+    "isAccessible" : 1
   },
   {
     "id": 243,
@@ -1773,6 +1774,7 @@
     "z": 60,
     "isStation": 1,
     "name": "Hexasquare",
-    "lines" : [33]
+    "lines" : [33],
+    "isAccessible" : 1
   }
 ]

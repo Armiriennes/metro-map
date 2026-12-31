@@ -5,7 +5,7 @@
 import nodeRecords from '../data/nodes.json';
 import type { LineRecord, NodeRecord } from '../data/records';
 import { getReadableInk } from './colors';
-import { getMode, sortLines } from './modes';
+import { getMode, groupByMode, sortLines } from './modes';
 import type { Line, Station, TrackNode } from './types';
 
 // Une annotation plutôt que « as » : la compilation échoue si un nœud est mal formé.
@@ -21,6 +21,8 @@ const linesByRecordId = new Map<number, Line>();
 
 export const stations = [...nodesById.values()].filter(isStation);
 export const lines = lineData.filter((record) => !findMainLine(record)).map(toLine);
+/** Modes de transport du réseau, par leur nom, dans l'ordre d'affichage. */
+export const modes = groupByMode(lines).map(({ label }) => label);
 
 for (const record of nodeData) {
   const station = nodesById.get(record.id);

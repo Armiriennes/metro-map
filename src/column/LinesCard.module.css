@@ -16,7 +16,7 @@
 
 .group {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 44px 1fr auto;
   color: var(--ink-soft);
   font-size: 13px;
   line-height: 26px;
@@ -26,6 +26,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* À hauteur de la première rangée de lignes. */
+.toggle {
+  display: flex;
+  align-items: center;
+  height: 26px;
 }
 
 .line {

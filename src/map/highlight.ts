@@ -2,6 +2,7 @@
 import { getStationPosition, getStationSpan, getStopPosition, ONE_LANE } from '../transit/bundles';
 import type { StationSpan } from '../transit/bundles';
 import { getStops } from '../transit/network';
+import type { ShownNetwork } from '../transit/shownNetwork';
 import { getFullPaths, getPartialPath } from '../transit/tracks';
 import type { Trip, TripEnds } from '../transit/trips';
 import type { BlockPosition, Line, Station } from '../transit/types';
@@ -26,43 +27,58 @@ export interface HighlightedStop {
   span: StationSpan;
 }
 
-export function highlightLine(line: Line, laneSize: number): Highlight {
+export function highlightLine(network: ShownNetwork, line: Line, laneSize: number): Highlight {
   return {
-    tracks: [{ line, paths: getFullPaths(line, laneSize) }],
-    stops: getStops(line).map((station) => toStop(station, line, laneSize)),
+    tracks: [{ line, paths: getFullPaths(network, line, laneSize) }],
+    stops: getStops(line).map((station) => toStop(network, station, line, laneSize)),
   };
 }
 
 /** Un trajet, ou seulement son départ ou son arrivée tant que l'autre n'est pas choisi. */
-export function highlightTrip(ends: TripEnds, trip: Trip | null, laneSize: number): Highlight {
+export function highlightTrip(
+  network: ShownNetwork,
+  ends: TripEnds,
+  trip: Trip | null,
+  laneSize: number,
+): Highlight {
   const legs = trip?.legs ?? [];
 
   const passed = legs.flatMap(({ line, stops }) =>
-    line ? stops.slice(1, -1).map((station) => toStop(station, line, laneSize)) : [],
+    line ? stops.slice(1, -1).map((station) => toStop(network, station, line, laneSize)) : [],
   );
   const stops = [
     ...passed,
-    ...legs.slice(1).map(({ from }) => toHub(from, 'transfer', laneSize)),
-    ...(ends.from ? [toHub(ends.from, 'departure', laneSize)] : []),
-    ...(ends.to ? [toHub(ends.to, 'arrival', laneSize)] : []),
+    ...legs.slice(1).map(({ from }) => toHub(network, from, 'transfer', laneSize)),
+    ...(ends.from ? [toHub(network, ends.from, 'departure', laneSize)] : []),
+    ...(ends.to ? [toHub(network, ends.to, 'arrival', laneSize)] : []),
   ];
 
   return {
     tracks: legs.map(({ line, path }) => ({
       line,
-      paths: [line ? getPartialPath(line, path, laneSize) : path],
+      paths: [line ? getPartialPath(network, line, path, laneSize) : path],
     })),
     // Une pastille par station : le dernier rôle, plus important, remplace les autres.
     stops: [...new Map(stops.map((stop) => [stop.station, stop])).values()],
   };
 }
 
-function toStop(station: Station, line: Line, laneSize: number): HighlightedStop {
-  const position = getStopPosition(station, line, laneSize);
+function toStop(
+  network: ShownNetwork,
+  station: Station,
+  line: Line,
+  laneSize: number,
+): HighlightedStop {
+  const position = getStopPosition(network, station, line, laneSize);
   return { station, role: 'stop', position, span: ONE_LANE };
 }
 
-function toHub(station: Station, role: HighlightedStop['role'], laneSize: number): HighlightedStop {
-  const position = getStationPosition(station, laneSize);
-  return { station, role, position, span: getStationSpan(station) };
+function toHub(
+  network: ShownNetwork,
+  station: Station,
+  role: HighlightedStop['role'],
+  laneSize: number,
+): HighlightedStop {
+  const position = getStationPosition(network, station, laneSize);
+  return { station, role, position, span: getStationSpan(network, station) };
 }

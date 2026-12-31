@@ -14,7 +14,9 @@ import {
   move,
 } from './geometry';
 import type { Segment } from './geometry';
-import { getPaths, lines } from './network';
+import { getPaths } from './network';
+import { remember } from './shownNetwork';
+import type { ShownNetwork } from './shownNetwork';
 import type { BlockPosition, Line, Station, TrackNode } from './types';
 
 interface Step extends Passage {
@@ -24,41 +26,64 @@ interface Step extends Passage {
   isDrawn: boolean;
 }
 
-const steps = new Map(lines.map((line) => [line, toSteps(line)]));
+const getSteps = remember(
+  (network) => new Map(network.placed.map((line) => [line, toSteps(network, line)])),
+);
 
-/** Parcours déjà dessinés, gardés en mémoire : il n'y a qu'une taille de file par zoom. */
-const courses = new Map<string, Course[]>();
+/** Parcours de chaque ligne, dessinés en entier. Il n'y a qu'une taille de file par zoom. */
+const getCourses = remember((network, laneSize) => {
+  const drawAll = (line: Line, paths: Step[][]) =>
+    paths.map((path) => draw(network, line, path, laneSize));
+  return new Map([...getSteps(network)].map(([line, paths]) => [line, drawAll(line, paths)]));
+});
 
 /** Tracés d'une ligne parmi toutes les autres : ce que l'une dessine déjà n'est pas redessiné. */
-export function getTrackPaths(line: Line, laneSize: number): BlockPosition[][] {
-  return drawParts(line, laneSize, (step) => step.isDrawn);
+export function getTrackPaths(
+  network: ShownNetwork,
+  line: Line,
+  laneSize: number,
+): BlockPosition[][] {
+  return cutParts(network, line, laneSize, (step) => step.isDrawn);
 }
 
 /** Tracés d'une ligne d'un bout à l'autre, pour la montrer seule. */
-export function getFullPaths(line: Line, laneSize: number): BlockPosition[][] {
-  return drawParts(line, laneSize, (step) => step.isNew);
+export function getFullPaths(
+  network: ShownNetwork,
+  line: Line,
+  laneSize: number,
+): BlockPosition[][] {
+  return cutParts(network, line, laneSize, (step) => step.isNew);
 }
 
 /** Tracé d'une partie de ligne, à travers des nœuds qui se suivent, dans un sens ou dans l'autre. */
-export function getPartialPath(line: Line, nodes: TrackNode[], laneSize: number): BlockPosition[] {
-  return draw(line, getPassages(line, nodes), laneSize).path;
+export function getPartialPath(
+  network: ShownNetwork,
+  line: Line,
+  nodes: TrackNode[],
+  laneSize: number,
+): BlockPosition[] {
+  return draw(network, line, getPassages(network, line, nodes), laneSize).path;
 }
 
 /** Endroits où des lignes passent à côté d'une station sans s'y arrêter. */
-export function getDetourPositions(station: Station, laneSize: number): BlockPosition[] {
-  const center = getStationPosition(station, laneSize);
-  return lines
+export function getDetourPositions(
+  network: ShownNetwork,
+  station: Station,
+  laneSize: number,
+): BlockPosition[] {
+  const center = getStationPosition(network, station, laneSize);
+  return network.lines
     .filter((line) => getPaths(line).some((path) => path.includes(station)))
     .filter((line) => !isStoppingAt(line, station))
-    .map((line) => getNearestPoint(getFullPaths(line, laneSize), center));
+    .map((line) => getNearestPoint(getFullPaths(network, line, laneSize), center));
 }
 
-function toSteps(line: Line): Step[][] {
-  const lookalikes = getSections(line);
+function toSteps(network: ShownNetwork, line: Line): Step[][] {
+  const lookalikes = getSections(network, line);
   const traveled: Section[] = [];
 
   return getPaths(line).map((nodes) => {
-    const path = getPassages(line, nodes).map((passage): Step => {
+    const path = getPassages(network, line, nodes).map((passage): Step => {
       const { section } = passage;
       const isCovered = (others: Section[]) => others.some((other) => isCoveredBy(section, other));
       const isNew = !traveled.includes(section) && !isCovered(traveled);
@@ -71,20 +96,19 @@ function toSteps(line: Line): Step[][] {
   });
 }
 
-/** Dessine chaque parcours en entier, puis n'en garde que les parties voulues. */
-function drawParts(
+/** Ne garde que les parties voulues de chaque parcours. */
+function cutParts(
+  network: ShownNetwork,
   line: Line,
   laneSize: number,
   isKept: (step: Step) => boolean,
 ): BlockPosition[][] {
-  const lineSteps = steps.get(line) ?? [];
-  const key = `${line.id}, ${laneSize}`;
-  const drawn = courses.get(key) ?? lineSteps.map((path) => draw(line, path, laneSize));
-  courses.set(key, drawn);
+  const steps = getSteps(network).get(line) ?? [];
+  const courses = getCourses(network, laneSize).get(line) ?? [];
 
-  return lineSteps.flatMap((path, rank) =>
-    findRuns(path.map(isKept)).map(([first, last]) =>
-      cutPath(drawn[rank].path, drawn[rank].places[first], drawn[rank].places[last]),
+  return courses.flatMap(({ path, places }, rank) =>
+    findRuns(steps[rank].map(isKept)).map(([first, last]) =>
+      cutPath(path, places[first], places[last]),
     ),
   );
 }
@@ -101,8 +125,8 @@ function findRuns(areKept: boolean[]): [number, number][] {
   return runs;
 }
 
-function draw(line: Line, passages: Passage[], laneSize: number): Course {
-  return avoidStations(line, passages, followLanes(passages, laneSize), laneSize);
+function draw(network: ShownNetwork, line: Line, passages: Passage[], laneSize: number): Course {
+  return avoidStations(network, line, passages, followLanes(passages, laneSize), laneSize);
 }
 
 /** Relie les tronçons décalés d'une ligne en un seul tracé, sans cassure de l'un à l'autre. */

@@ -4,7 +4,8 @@ import { getStationPosition, getStationSpan } from '../transit/bundles';
 import type { StationSpan } from '../transit/bundles';
 import { toSegments } from '../transit/geometry';
 import type { Segment } from '../transit/geometry';
-import { lines, stations } from '../transit/network';
+import { remember } from '../transit/shownNetwork';
+import type { ShownNetwork } from '../transit/shownNetwork';
 import { getDetourPositions, getTrackPaths } from '../transit/tracks';
 import type { BlockPosition, Station } from '../transit/types';
 import { estimateTextWidth } from '../ui/textWidth';
@@ -35,6 +36,7 @@ interface Marker {
 
 /** Ce que les noms évitent de cacher. */
 interface Surroundings {
+  network: ShownNetwork;
   zoom: number;
   markers: Map<Station, Marker>;
   tracks: Segment[];
@@ -64,23 +66,15 @@ const OUT_OF_FRAME_COST = 3;
 /** Au-delà, une petite station se passe de nom. */
 const MAX_COST = 110;
 
-const networkLabels = new Map<number, Labels>();
-
-/** Noms affichés en permanence à ce zoom. Gardés en mémoire : le calcul porte sur tout le réseau. */
-export function getNetworkLabels(zoom: number): Labels {
-  let labels = networkLabels.get(zoom);
-  if (!labels) {
-    labels = placeNetworkLabels(zoom);
-    networkLabels.set(zoom, labels);
-  }
-  return labels;
-}
+/** Noms affichés en permanence à un zoom donné. */
+export const getNetworkLabels = remember(placeNetworkLabels);
 
 /**
  * Noms de ce qui ressort sur la carte, et celui de la station choisie.
  * La largeur que les panneaux laissent libre, en pixels, évite d'en couper au bord de l'écran.
  */
 export function getHighlightLabels(
+  network: ShownNetwork,
   zoom: number,
   { stops, tracks }: Highlight,
   selected: Station | null,
@@ -91,14 +85,14 @@ export function getHighlightLabels(
   const chosen = selected ? [selected] : [];
 
   if (tracks.length === 0) {
-    const labels = getNetworkLabels(zoom);
+    const labels = getNetworkLabels(network, zoom);
     const missing = [...keyStations, ...chosen].filter((station) => !labels.has(station));
     if (missing.length === 0) return labels;
-    return placeLabels(missing, lookAroundNetwork(zoom), Infinity, labels);
+    return placeLabels(missing, lookAroundNetwork(network, zoom), Infinity, labels);
   }
 
   // Le reste du réseau s'efface : les noms peuvent passer dessus.
-  const around = lookAroundHighlight(zoom, { stops, tracks }, freeWidth);
+  const around = lookAroundHighlight(network, zoom, { stops, tracks }, freeWidth);
   const others = stops.map(({ station }) => station);
   const withKeys = placeLabels(keyStations, around, Infinity);
   return placeLabels(
@@ -109,10 +103,11 @@ export function getHighlightLabels(
   );
 }
 
-function placeNetworkLabels(zoom: number): Labels {
+function placeNetworkLabels(network: ShownNetwork, zoom: number): Labels {
   if (zoom < HUB_NAMES_ZOOM) return new Map();
 
-  const around = lookAroundNetwork(zoom);
+  const { stations } = network;
+  const around = lookAroundNetwork(network, zoom);
   const hubs = stations.filter((station) => station.lines.length >= HUB_LINES);
   const labels = placeLabels(hubs, around, OVERLAP_COST - 1);
   return zoom < ALL_NAMES_ZOOM ? labels : placeLabels(stations, around, MAX_COST, labels);
@@ -178,8 +173,8 @@ function findBestPlace(station: Station, around: Surroundings, placed: Labels) {
 }
 
 /** La station choisie peut être en dehors de ce qui ressort : on lui crée alors sa pastille. */
-function getMarker(station: Station, { markers, zoom }: Surroundings): Marker {
-  return markers.get(station) ?? createStationMarker(zoom, station);
+function getMarker(station: Station, { network, markers, zoom }: Surroundings): Marker {
+  return markers.get(station) ?? createStationMarker(network, zoom, station);
 }
 
 function getCost(
@@ -225,17 +220,18 @@ function getPlaces({ name }: Station, { x, y, outline }: Marker): Box[] {
 
 /* --- Ce qu'il y a autour -------------------------------------------------------------------------- */
 
-function lookAroundNetwork(zoom: number): Surroundings {
+function lookAroundNetwork(network: ShownNetwork, zoom: number): Surroundings {
   const laneSize = getLaneSize(zoom);
-  const markers = stations.map((station): [Station, Marker] => [
+  const markers = network.stations.map((station): [Station, Marker] => [
     station,
-    createStationMarker(zoom, station),
+    createStationMarker(network, zoom, station),
   ]);
-  const paths = lines.flatMap((line) => getTrackPaths(line, laneSize));
-  return lookAround(zoom, markers, paths);
+  const paths = network.lines.flatMap((line) => getTrackPaths(network, line, laneSize));
+  return lookAround(network, zoom, markers, paths);
 }
 
 function lookAroundHighlight(
+  network: ShownNetwork,
   zoom: number,
   { stops, tracks }: Highlight,
   freeWidth: number,
@@ -245,6 +241,7 @@ function lookAroundHighlight(
     createMarker(zoom, position, span, EXTRA_STATION_SIZE[role]),
   ]);
   const around = lookAround(
+    network,
     zoom,
     markers,
     tracks.flatMap(({ paths }) => paths),
@@ -261,6 +258,7 @@ function getFrame(tracks: Segment[], freeWidth: number) {
 }
 
 function lookAround(
+  network: ShownNetwork,
   zoom: number,
   markers: [Station, Marker][],
   paths: BlockPosition[][],
@@ -269,13 +267,14 @@ function lookAround(
   const tracks = paths.flatMap((path) =>
     toSegments(path.map(({ x, z }) => ({ x: x * scale, z: z * scale }))),
   );
-  return { zoom, markers: new Map(markers), tracks };
+  return { network, zoom, markers: new Map(markers), tracks };
 }
 
-function createStationMarker(zoom: number, station: Station): Marker {
+function createStationMarker(network: ShownNetwork, zoom: number, station: Station): Marker {
   const laneSize = getLaneSize(zoom);
-  const marker = createMarker(zoom, getStationPosition(station, laneSize), getStationSpan(station));
-  const detours = getDetourPositions(station, laneSize).map(({ x, z }): Box =>
+  const position = getStationPosition(network, station, laneSize);
+  const marker = createMarker(zoom, position, getStationSpan(network, station));
+  const detours = getDetourPositions(network, station, laneSize).map(({ x, z }): Box =>
     enlarge(toPoint(x, z, zoom), getLaneWidth(zoom) / 2),
   );
   return { ...marker, outline: getBounds([marker.box, ...detours]) };

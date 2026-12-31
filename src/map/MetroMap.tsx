@@ -9,6 +9,7 @@ import {
   TILES_URL,
 } from '../config';
 import { PlayersLayer } from '../players/PlayersLayer';
+import { getShownNetwork } from '../transit/shownNetwork';
 import type { Trip, TripEnds } from '../transit/trips';
 import type { Line, Station } from '../transit/types';
 import { blockToLatLng } from './coordinates';
@@ -26,7 +27,8 @@ interface MetroMapProps {
   line: Line | null;
   tripEnds: TripEnds | null;
   trip: Trip | null;
-  areLinesShown: boolean;
+  /** Modes de transport affichés, par leur nom. */
+  shownModes: string[];
   areNamesShown: boolean;
   arePlayersShown: boolean;
   /** L'itinéraire ouvert ne passe que par des stations accessibles. */
@@ -45,7 +47,7 @@ export function MetroMap({
   line,
   tripEnds,
   trip,
-  areLinesShown,
+  shownModes,
   areNamesShown,
   arePlayersShown,
   isAccessibleOnly,
@@ -55,11 +57,14 @@ export function MetroMap({
   onBackgroundClick,
   onStopFollowing,
 }: MetroMapProps) {
+  // Ce que l'on ouvre ressort sur la carte, même si son mode de transport est masqué.
+  const opened = line ? [line] : (trip?.legs ?? []).flatMap((leg) => leg.line ?? []);
+  const network = getShownNetwork(shownModes, opened);
+
   return (
     <div
       className={styles.frame}
       data-highlighting={line !== null || trip !== null}
-      data-lines={areLinesShown ? 'shown' : 'hidden'}
       data-names={areNamesShown ? 'shown' : 'hidden'}
       data-accessible-only={isAccessibleOnly}
     >
@@ -74,8 +79,9 @@ export function MetroMap({
       >
         <TileLayer url={TILES_URL} {...TILE_OPTIONS} />
         <WorldBorder />
-        <NetworkLayer onSelectStation={onSelectStation} />
+        <NetworkLayer network={network} onSelectStation={onSelectStation} />
         <Selection
+          network={network}
           station={station}
           line={line}
           tripEnds={tripEnds}
@@ -83,7 +89,7 @@ export function MetroMap({
           onSelectStation={onSelectStation}
         />
         <LinePicker
-          isEnabled={areLinesShown}
+          network={network}
           onSelectLine={onSelectLine}
           onBackgroundClick={onBackgroundClick}
         />

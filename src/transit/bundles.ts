@@ -4,11 +4,13 @@
  * Chaque tronçon range ses lignes de gauche à droite et donne une file à chacune : -0,5 et 0,5
  * pour deux métros, -1, 0 et 1 pour trois. Un RER ou un TGV, plus épais, prend plus d'une file.
  * Une file mesure plus ou moins de blocs selon le zoom : c'est le paramètre `laneSize`.
- * Tout le reste est calculé une seule fois.
+ * Tout le reste est calculé une seule fois par réseau affiché.
  */
 import { getRightSide, move } from './geometry';
 import { compareLines } from './laneOrder';
-import { getPaths, isStation, lines } from './network';
+import { getPaths, isStation } from './network';
+import { remember } from './shownNetwork';
+import type { ShownNetwork } from './shownNetwork';
 import type { BlockPosition, Line, Station, TrackNode } from './types';
 
 /** Voie entre deux nœuds qui se suivent, dans un sens fixé une fois pour toutes. */
@@ -43,11 +45,12 @@ const ORIGIN: BlockPosition = { x: 0, z: 0 };
 /** Une station servie par une seule ligne : un cercle, posé sur son nœud. */
 export const ONE_LANE: StationSpan = { lanes: 0, angle: 0, shift: ORIGIN };
 
-const sections = collectSections();
-const spans = collectSpans();
+const getAllSections = remember(collectSections);
+const getSpans = remember(collectSpans);
 
 /** Suit une ligne d'un nœud à l'autre. */
-export function getPassages(line: Line, nodes: TrackNode[]): Passage[] {
+export function getPassages(network: ShownNetwork, line: Line, nodes: TrackNode[]): Passage[] {
+  const sections = getAllSections(network);
   return toPairs(nodes).flatMap(([from, to]) => {
     const section = sections.get(getKey(from, to));
     return section ? { from, to, section, shift: getShift(line, section) } : [];
@@ -55,23 +58,32 @@ export function getPassages(line: Line, nodes: TrackNode[]): Passage[] {
 }
 
 /** Tronçons où passe une ligne, ou une autre qui ne fait qu'un trait avec elle. */
-export function getSections(line: Line): Section[] {
-  return [...sections.values()].filter((section) => findTwin(line, section));
+export function getSections(network: ShownNetwork, line: Line): Section[] {
+  return [...getAllSections(network).values()].filter((section) => findTwin(line, section));
 }
 
-export function getStationSpan(station: Station): StationSpan {
-  return spans.get(station) ?? ONE_LANE;
+export function getStationSpan(network: ShownNetwork, station: Station): StationSpan {
+  return getSpans(network).get(station) ?? ONE_LANE;
 }
 
 /** Centre de la pastille d'une station : à côté de son nœud si une ligne passe sans s'arrêter. */
-export function getStationPosition(station: Station, laneSize: number): BlockPosition {
-  return move(station, getStationSpan(station).shift, laneSize);
+export function getStationPosition(
+  network: ShownNetwork,
+  station: Station,
+  laneSize: number,
+): BlockPosition {
+  return move(station, getStationSpan(network, station).shift, laneSize);
 }
 
 /** Position d'un arrêt sur le trait décalé de sa ligne. */
-export function getStopPosition(station: Station, line: Line, laneSize: number): BlockPosition {
+export function getStopPosition(
+  network: ShownNetwork,
+  station: Station,
+  line: Line,
+  laneSize: number,
+): BlockPosition {
   const around = getPaths(line)
-    .flatMap((path) => getPassages(line, path))
+    .flatMap((path) => getPassages(network, line, path))
     .filter(({ from, to }) => from === station || to === station);
 
   const average = (axis: 'x' | 'z') =>
@@ -103,12 +115,12 @@ export function getTotalWidth(lines: Line[]): number {
   return lines.reduce((total, { mode }) => total + mode.width, 0);
 }
 
-/* --- Calculs faits une seule fois --------------------------------------------------------------- */
+/* --- Calculs faits une seule fois par réseau ----------------------------------------------------- */
 
-function collectSections(): Map<string, Section> {
+function collectSections({ placed }: ShownNetwork): Map<string, Section> {
   const found = new Map<string, Section>();
 
-  for (const line of lines) {
+  for (const line of placed) {
     for (const [a, b] of getPaths(line).flatMap(toPairs)) {
       const [from, to] = a.id < b.id ? [a, b] : [b, a];
       const section = found.get(getKey(a, b)) ?? { from, to, lines: [] };
@@ -125,11 +137,11 @@ function collectSections(): Map<string, Section> {
 }
 
 /** Une station se règle sur le plus large des tronçons où passe une de ses lignes. */
-function collectSpans(): Map<TrackNode, StationSpan> {
+function collectSpans(network: ShownNetwork): Map<TrackNode, StationSpan> {
   const found = new Map<TrackNode, StationSpan>();
   const widest = new Map<TrackNode, number>();
 
-  for (const section of sections.values()) {
+  for (const section of getAllSections(network).values()) {
     const { from, to, lines } = section;
     const width = getLane(lines[lines.length - 1], section) - getLane(lines[0], section);
     const trackAngle = (Math.atan2(to.z - from.z, to.x - from.x) * 180) / Math.PI;

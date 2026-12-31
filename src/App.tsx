@@ -14,10 +14,11 @@ import { TripPanel } from './trip/TripPanel';
 import { useTrips } from './trip/useTrips';
 import { useStored } from './ui/useStored';
 import { usePanels } from './usePanels';
+import { useShownModes } from './useShownModes';
 
 export function App() {
   const { station, line, tripEnds, followed, ...panels } = usePanels();
-  const [areLinesShown, setAreLinesShown] = useStored('lignes', true);
+  const { shownModes, toggleMode, toggleLines } = useShownModes();
   const [areNamesShown, setAreNamesShown] = useStored('noms-des-stations', true);
   const [arePlayersShown, setArePlayersShown] = useStored('joueurs', true);
   const [tripOptions, setTripOptions] = useStored('options-itineraire', DEFAULT_TRIP_OPTIONS);
@@ -37,7 +38,7 @@ export function App() {
         line={line}
         tripEnds={tripEnds}
         trip={trip}
-        areLinesShown={areLinesShown}
+        shownModes={shownModes}
         areNamesShown={areNamesShown}
         arePlayersShown={SHOW_PLAYERS && arePlayersShown}
         isAccessibleOnly={tripEnds !== null && tripOptions.isAccessibleOnly}
@@ -74,10 +75,11 @@ export function App() {
         <LinesCard
           activeLine={line}
           isSharingColumn={isSharingColumn}
-          areLinesShown={areLinesShown}
+          shownModes={shownModes}
           areNamesShown={areNamesShown}
           onSelectLine={panels.openLine}
-          onToggleLines={setAreLinesShown}
+          onToggleLines={toggleLines}
+          onToggleMode={toggleMode}
           onToggleNames={setAreNamesShown}
         />
 

@@ -11,23 +11,28 @@ const groups = groupByMode(lines);
 interface LinesCardProps {
   activeLine: Line | null;
   isSharingColumn: boolean;
-  areLinesShown: boolean;
+  /** Modes de transport affichés sur la carte, par leur nom. */
+  shownModes: string[];
   areNamesShown: boolean;
   onSelectLine: (line: Line) => void;
   onToggleLines: (areShown: boolean) => void;
+  onToggleMode: (mode: string, isShown: boolean) => void;
   onToggleNames: (areShown: boolean) => void;
 }
 
-/** Toutes les lignes, par mode de transport. Sert de légende et ouvre le plan d'une ligne. */
+/** Toutes les lignes, par mode de transport. Sert de légende, ouvre le plan d'une ligne et masque un mode. */
 export function LinesCard({
   activeLine,
   isSharingColumn,
-  areLinesShown,
+  shownModes,
   areNamesShown,
   onSelectLine,
   onToggleLines,
+  onToggleMode,
   onToggleNames,
 }: LinesCardProps) {
+  const areLinesShown = shownModes.length > 0;
+
   return (
     <LayerCard
       title="Lignes"
@@ -51,6 +56,13 @@ export function LinesCard({
                   <LineBadge line={line} size={26} />
                 </button>
               ))}
+            </dd>
+            <dd className={styles.toggle}>
+              <Switch
+                isOn={shownModes.includes(group.label)}
+                onChange={(isShown) => onToggleMode(group.label, isShown)}
+                label={`Afficher les lignes ${group.label}`}
+              />
             </dd>
           </div>
         ))}

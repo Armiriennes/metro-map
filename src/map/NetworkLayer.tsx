@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Pane } from 'react-leaflet';
 import { getStationPosition, getStationSpan } from '../transit/bundles';
 import { groupByMode } from '../transit/modes';
-import { lines, stations } from '../transit/network';
+import { lines } from '../transit/network';
+import type { ShownNetwork } from '../transit/shownNetwork';
 import { getTrackPaths } from '../transit/tracks';
 import type { Line, Station } from '../transit/types';
 import { getNetworkLabels } from './labels';
@@ -19,17 +20,27 @@ const modes = groupByMode(lines)
   .map((mode) => ({ ...mode, lines: mode.lines.reverse() }));
 
 interface NetworkLayerProps {
+  network: ShownNetwork;
   onSelectStation: (station: Station) => void;
 }
 
 /**
- * Tout le réseau : les lignes, côte à côte sur les voies partagées, et les stations.
- * Grâce à memo, il n'est recalculé qu'au changement de zoom, jamais à l'ouverture d'un panneau.
+ * Le réseau affiché : les lignes, côte à côte sur les voies partagées, et les stations.
+ * Grâce à memo, il n'est redessiné que s'il change ou au changement de zoom, pas à chaque panneau.
  */
-export const NetworkLayer = memo(function NetworkLayer({ onSelectStation }: NetworkLayerProps) {
+export const NetworkLayer = memo(function NetworkLayer({
+  network,
+  onSelectStation,
+}: NetworkLayerProps) {
   const zoom = useZoom();
-  const labels = getNetworkLabels(zoom);
-  const toTrack = (line: Line) => ({ line, paths: getTrackPaths(line, getLaneSize(zoom)) });
+  const laneSize = getLaneSize(zoom);
+  const labels = getNetworkLabels(network, zoom);
+
+  // Une ligne masquée reste dans la page, sans tracé : elle retrouve ainsi sa place dans l'empilement.
+  const toTrack = (line: Line) => ({
+    line,
+    paths: network.lines.includes(line) ? getTrackPaths(network, line, laneSize) : [],
+  });
 
   return (
     <>
@@ -40,14 +51,14 @@ export const NetworkLayer = memo(function NetworkLayer({ onSelectStation }: Netw
       </Pane>
 
       <Pane name="stations" className={styles.stations} style={{ zIndex: 600 }}>
-        {stations.map((station) => (
+        {network.stations.map((station) => (
           <StationMarker
             key={station.id}
             station={station}
-            position={getStationPosition(station, getLaneSize(zoom))}
+            position={getStationPosition(network, station, laneSize)}
             size={getStationSize(zoom)}
-            stretch={getStationSpan(station).lanes * getLaneWidth(zoom)}
-            angle={getStationSpan(station).angle}
+            stretch={getStationSpan(network, station).lanes * getLaneWidth(zoom)}
+            angle={getStationSpan(network, station).angle}
             label={labels.get(station)}
             onSelect={onSelectStation}
           >

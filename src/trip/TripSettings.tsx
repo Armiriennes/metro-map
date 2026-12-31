@@ -1,11 +1,8 @@
-import { groupByMode } from '../transit/modes';
-import { lines } from '../transit/network';
+import { modes } from '../transit/network';
 import type { TripOptions } from '../transit/trips';
 import { AccessibleIcon, DirectIcon } from '../ui/icons';
 import { Switch } from '../ui/Switch';
 import styles from './TripSettings.module.css';
-
-const modes = groupByMode(lines).map(({ label }) => label);
 
 interface TripSettingsProps {
   options: TripOptions;
