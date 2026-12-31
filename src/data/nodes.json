@@ -4,7 +4,7 @@
     "x": -460,
     "z": 120,
     "isStation": 1,
-    "name": "Choisilanc - Gare",
+    "name": "Choisillanc - Gare",
     "lines": [1, 24]
   },
   {
@@ -129,7 +129,7 @@
     "x": 630,
     "z": 140,
     "isStation": 1,
-    "name": "Apple Town - Gare",
+    "name": "Apple Town TGV",
     "lines": [1, 20],
     "isAccessible" : 1
   },
@@ -144,7 +144,7 @@
     "x": 720,
     "z": 170,
     "isStation": 1,
-    "name": "Apple Town - Centre",
+    "name": "Apple Town",
     "lines": [1],
     "isAccessible" : 1
   },
