@@ -1,0 +1,41 @@
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.slot:empty {
+  display: none;
+}
+
+/* Le contenu suit la hauteur de son emplacement, même quand elle est en train de changer. */
+.entering,
+.leaving {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  transition: opacity var(--smooth);
+}
+
+@starting-style {
+  .entering {
+    opacity: 0;
+  }
+}
+
+.leaving {
+  opacity: 0;
+}
+
+/* Remplacé, l'ancien contenu passe derrière le nouveau. Il s'efface en dernier : on ne voit pas au travers. */
+.leaving:not(:last-child) {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  transition-timing-function: cubic-bezier(0.8, 0, 1, 1);
+}
+
+.leaving [data-scroller] {
+  overflow: hidden;
+}
