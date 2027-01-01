@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import { searchStations } from '../transit/search';
 import type { Station } from '../transit/types';
+import { Crossfade } from './Crossfade';
 import { LineBadge } from './LineBadge';
 import styles from './StationPicker.module.css';
 
@@ -105,40 +106,42 @@ export function StationPicker({
         {children}
       </label>
 
-      {isOpen && (
-        <ul
-          id={listId}
-          className={styles.results}
-          role="listbox"
-          aria-label="Stations trouvées"
-          // Le champ garde le focus : sinon la liste se fermerait avant que le clic soit pris en compte.
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          {results.map((result, index) => (
-            <li
-              key={result.id}
-              id={`${listId}-${result.id}`}
-              className={styles.result}
-              role="option"
-              aria-selected={index === active}
-              onMouseEnter={() => setActive(index)}
-              onClick={() => pick(result)}
-            >
-              <span>{result.name}</span>
-              <span className={styles.badges}>
-                {result.lines.map((line) => (
-                  <LineBadge key={line.id} line={line} size={19} />
-                ))}
-              </span>
-            </li>
-          ))}
-          {results.length === 0 && (
-            <li className={styles.empty}>
-              {isAccessibleOnly ? 'Aucune station accessible trouvée' : 'Aucune station trouvée'}
-            </li>
-          )}
-        </ul>
-      )}
+      <div className={styles.menu}>
+        <Crossfade id={isOpen ? 'results' : null}>
+          <ul
+            id={listId}
+            className={styles.results}
+            role="listbox"
+            aria-label="Stations trouvées"
+            // Le champ garde le focus : sinon la liste se fermerait avant que le clic soit pris en compte.
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {results.map((result, index) => (
+              <li
+                key={result.id}
+                id={`${listId}-${result.id}`}
+                className={styles.result}
+                role="option"
+                aria-selected={index === active}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => pick(result)}
+              >
+                <span>{result.name}</span>
+                <span className={styles.badges}>
+                  {result.lines.map((line) => (
+                    <LineBadge key={line.id} line={line} size={19} />
+                  ))}
+                </span>
+              </li>
+            ))}
+            {results.length === 0 && (
+              <li className={styles.empty}>
+                {isAccessibleOnly ? 'Aucune station accessible trouvée' : 'Aucune station trouvée'}
+              </li>
+            )}
+          </ul>
+        </Crossfade>
+      </div>
     </>
   );
 }

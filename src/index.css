@@ -24,13 +24,22 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Un défilement déclenché par l'appli est progressif. */
+[data-scroller] {
+  scroll-behavior: smooth;
+}
+
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    scroll-behavior: auto !important;
     transition: none !important;
   }
 }

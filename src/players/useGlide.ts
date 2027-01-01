@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useMap } from 'react-leaflet';
 import { PLAYERS_REFRESH_MS } from '../config';
 import { getBlockSize } from '../map/coordinates';
-import { isMotionReduced } from '../map/view';
 import type { BlockPosition } from '../transit/types';
+import { isMotionReduced } from '../ui/motion';
 
 /**
  * Fait glisser un marqueur d'une position à la suivante, au lieu de le faire sauter à chaque lecture.

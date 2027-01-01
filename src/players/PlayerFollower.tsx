@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useMap, useMapEvents } from 'react-leaflet';
 import { PLAYERS_REFRESH_MS } from '../config';
-import { flyToFreeArea, getCenterFor, isMotionReduced } from '../map/view';
+import { flyToFreeArea, getCenterFor } from '../map/view';
 import type { BlockPosition } from '../transit/types';
+import { isMotionReduced } from '../ui/motion';
 
 /** Assez près pour voir autour du joueur. */
 const FOLLOW_MIN_ZOOM = 6;

@@ -19,4 +19,5 @@
 /* La mention « Leaflet » reste visible au-dessus du plan de ligne. */
 .map :global(.leaflet-bottom) {
   bottom: var(--plan-height);
+  transition: bottom var(--smooth);
 }

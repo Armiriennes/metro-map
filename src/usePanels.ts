@@ -42,7 +42,7 @@ export function usePanels() {
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
-      // La photo en grand est un <dialog>, que le navigateur ferme lui-même.
+      // La photo en grand est un <dialog>, qu'Échap ferme en premier.
       if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         dispatch({ type: 'closeLatest' });
       }

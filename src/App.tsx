@@ -12,6 +12,9 @@ import { DEFAULT_TRIP_OPTIONS } from './transit/trips';
 import { FoldedTrip } from './trip/FoldedTrip';
 import { TripPanel } from './trip/TripPanel';
 import { useTrips } from './trip/useTrips';
+import { Crossfade } from './ui/Crossfade';
+import { MOTION } from './ui/motion';
+import { useSmoothHeights } from './ui/useSmoothHeights';
 import { useStored } from './ui/useStored';
 import { usePanels } from './usePanels';
 import { useShownModes } from './useShownModes';
@@ -23,13 +26,19 @@ export function App() {
   const [arePlayersShown, setArePlayersShown] = useStored('joueurs', true);
   const [tripOptions, setTripOptions] = useStored('options-itineraire', DEFAULT_TRIP_OPTIONS);
   const { trips, trip, selectTrip } = useTrips(tripEnds, tripOptions);
+  const column = useSmoothHeights();
 
   const isSharingColumn = station !== null || tripEnds !== null;
+  const planHeight = line ? PLAN_HEIGHT : 0;
   const layout = {
     '--column-width': `${COLUMN_WIDTH}px`,
     '--panel-margin': `${PANEL_MARGIN}px`,
-    '--plan-height': line ? `${PLAN_HEIGHT}px` : '0px',
+    '--plan-height': `${planHeight}px`,
+    '--smooth': `${MOTION.duration}ms ${MOTION.easing}`,
   } as CSSProperties;
+
+  // En haut de la colonne. À côté d'une fiche, l'itinéraire se replie.
+  const top = !tripEnds ? 'search' : station ? 'foldedTrip' : 'trip';
 
   return (
     <div className={styles.app} style={layout}>
@@ -49,28 +58,33 @@ export function App() {
         onStopFollowing={panels.stopFollowing}
       />
 
-      <div className={styles.column}>
-        {!tripEnds && (
-          <SearchBox onSelectStation={panels.openStation} onPlanTrip={() => panels.planTrip({})} />
-        )}
-        {tripEnds && !station && (
-          <TripPanel
-            ends={tripEnds}
-            options={tripOptions}
-            trips={trips}
-            trip={trip}
-            activeLine={line}
-            onChangeEnds={panels.planTrip}
-            onChangeOptions={setTripOptions}
-            onSelectTrip={selectTrip}
-            onSelectStation={panels.openStation}
-            onSelectLine={panels.openLine}
-            onClose={panels.closeTrip}
-          />
-        )}
-        {tripEnds && station && (
-          <FoldedTrip ends={tripEnds} trip={trip} onUnfold={panels.closeStation} />
-        )}
+      <div ref={column} className={styles.column} style={{ bottom: planHeight + PANEL_MARGIN }}>
+        <Crossfade className={top === 'trip' ? styles.trip : undefined} id={top}>
+          {!tripEnds && (
+            <SearchBox
+              onSelectStation={panels.openStation}
+              onPlanTrip={() => panels.planTrip({})}
+            />
+          )}
+          {tripEnds && !station && (
+            <TripPanel
+              ends={tripEnds}
+              options={tripOptions}
+              trips={trips}
+              trip={trip}
+              activeLine={line}
+              onChangeEnds={panels.planTrip}
+              onChangeOptions={setTripOptions}
+              onSelectTrip={selectTrip}
+              onSelectStation={panels.openStation}
+              onSelectLine={panels.openLine}
+              onClose={panels.closeTrip}
+            />
+          )}
+          {tripEnds && station && (
+            <FoldedTrip ends={tripEnds} trip={trip} onUnfold={panels.closeStation} />
+          )}
+        </Crossfade>
 
         <LinesCard
           activeLine={line}
@@ -96,29 +110,27 @@ export function App() {
           />
         )}
 
-        {station && (
-          <StationPanel
-            key={station.id}
-            station={station}
-            activeLine={line}
-            onSelectLine={panels.openLine}
-            onSelectStation={panels.openStation}
-            onPlanTrip={panels.planTrip}
-            onClose={panels.closeStation}
-          />
-        )}
+        <Crossfade className={styles.station} id={station?.id ?? null}>
+          {station && (
+            <StationPanel
+              station={station}
+              activeLine={line}
+              onSelectLine={panels.openLine}
+              onSelectStation={panels.openStation}
+              onPlanTrip={panels.planTrip}
+              onClose={panels.closeStation}
+            />
+          )}
+        </Crossfade>
       </div>
 
-      {line && (
-        <LinePlanPanel
-          key={line.id}
-          line={line}
-          station={station}
-          onSelectStation={panels.selectStation}
-          onSelectLine={panels.openLine}
-          onClose={panels.closeLine}
-        />
-      )}
+      <LinePlanPanel
+        line={line}
+        station={station}
+        onSelectStation={panels.selectStation}
+        onSelectLine={panels.openLine}
+        onClose={panels.closeLine}
+      />
     </div>
   );
 }

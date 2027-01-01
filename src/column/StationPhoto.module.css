@@ -16,6 +16,15 @@
   object-fit: cover;
 }
 
+.photo {
+  opacity: 0;
+  transition: opacity var(--smooth);
+}
+
+.photo[data-ready='true'] {
+  opacity: 1;
+}
+
 .viewer {
   width: 90vw;
   max-width: none;
@@ -36,4 +45,33 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* Ouverture et fermeture : un fondu, et la photo grandit à peine. */
+
+.viewer,
+.viewer::backdrop {
+  transition:
+    opacity var(--smooth),
+    scale var(--smooth);
+}
+
+@starting-style {
+  .viewer[open],
+  .viewer[open]::backdrop {
+    opacity: 0;
+  }
+
+  .viewer[open] {
+    scale: 0.97;
+  }
+}
+
+.viewer[data-closing='true'],
+.viewer[data-closing='true']::backdrop {
+  opacity: 0;
+}
+
+.viewer[data-closing='true'] {
+  scale: 0.97;
 }

@@ -8,7 +8,6 @@
 .column {
   position: absolute;
   top: var(--panel-margin);
-  bottom: calc(var(--plan-height) + var(--panel-margin));
   left: var(--panel-margin);
   z-index: 2;
   display: flex;
@@ -21,4 +20,31 @@
 /* Le vide sous les panneaux laisse passer les clics vers la carte. */
 .column > * {
   pointer-events: auto;
+}
+
+/* Si la place manque, l'itinéraire et la fiche cèdent la leur avant la liste des lignes. */
+
+.trip,
+.station {
+  flex-shrink: 1000;
+}
+
+/* Le titre, les deux champs, les réglages et un trajet. */
+.trip {
+  min-height: 272px;
+}
+
+/* L'espace au-dessus de la fiche fait partie d'elle : il s'ouvre et se referme avec elle. */
+.station {
+  min-height: 168px;
+  margin-top: -8px;
+}
+
+.station > * {
+  padding-top: 8px;
+}
+
+.station[data-closed='true'] {
+  height: 0;
+  min-height: 0;
 }

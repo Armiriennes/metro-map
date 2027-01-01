@@ -3,11 +3,10 @@
 
   position: relative;
   z-index: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  flex-shrink: 1000;
-  /* Le titre, les deux champs, les réglages et un trajet. */
-  min-height: 272px;
+  min-height: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
   background-color: white;

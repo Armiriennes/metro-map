@@ -1,6 +1,7 @@
 /** Déplacements de la carte, dans la zone que les panneaux laissent libre. */
 import type { LatLng, Map as LeafletMap } from 'leaflet';
 import type { BlockPosition } from '../transit/types';
+import { isMotionReduced } from '../ui/motion';
 import { blockToLatLng } from './coordinates';
 import { getFreeArea } from './freeArea';
 
@@ -27,9 +28,4 @@ export function flyToFreeArea(
 
 export function getMotion() {
   return isMotionReduced() ? { animate: false } : { duration: 0.6 };
-}
-
-/** Réglage du système « réduire les animations ». */
-export function isMotionReduced(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

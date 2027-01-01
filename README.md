@@ -79,13 +79,14 @@ src/
 ├── trip/             itinéraire, dans la même colonne : départ et arrivée, réglages, trajets proposés, étapes
 ├── plan/             plan d'une ligne, en bas de l'écran
 ├── players/          joueurs connectés : lecture, liste, repères sur la carte, suivi
-├── ui/               pastilles de lignes, icônes, boutons, champ qui trouve une station
+├── ui/               pastilles de lignes, icônes, boutons, champ qui trouve une station, animations
 └── assets/           police et photos des stations
 ```
 
 - `transit/` ne dépend ni de React ni de Leaflet. Le format des JSON est décrit dans `data/records.ts`, et seul `transit/network.ts` s'en sert.
 - Le dessin du réseau dépend des modes de transport affichés (`transit/shownNetwork.ts`). En masquer un resserre les lignes qui restent, et fait disparaître les stations qu'il est seul à desservir.
 - Chaque composant a son fichier `.module.css` à côté de lui.
+- Tout ce qui s'ouvre, se replie ou se ferme suit la durée réglée dans `ui/motion.ts`. `ui/Crossfade.tsx` fait apparaître et disparaître un contenu en fondu, `ui/useSmoothHeights.ts` fait glisser les panneaux de la colonne vers leur nouvelle place. Si le système demande de réduire les animations, tout change d'un coup.
 - Ce qui change souvent, comme les coordonnées de la souris, garde son état dans son propre composant : le reste de la carte n'est pas redessiné.
 
 ## Faire évoluer le réseau

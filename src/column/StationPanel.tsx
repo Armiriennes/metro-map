@@ -34,7 +34,7 @@ export function StationPanel({
 
   return (
     <aside className={styles.panel} aria-label={`Station ${station.name}`}>
-      <div ref={scroller} className={styles.scroller}>
+      <div ref={scroller} className={styles.scroller} data-scroller>
         <StationPhoto station={station} />
 
         <div className={styles.content}>

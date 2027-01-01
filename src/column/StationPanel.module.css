@@ -1,9 +1,8 @@
-/* La fiche prend la hauteur de son contenu. Si la place manque, elle cède la sienne avant la liste. */
 .panel {
   position: relative;
+  flex: 1 1 auto;
   display: flex;
-  flex-shrink: 1000;
-  min-height: 160px;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;

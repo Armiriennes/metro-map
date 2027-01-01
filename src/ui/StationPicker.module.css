@@ -11,12 +11,15 @@
 }
 
 /* Par-dessus le reste de la colonne. */
-.results {
+.menu {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   left: 0;
   z-index: 1;
+}
+
+.results {
   max-height: calc(100vh - var(--plan-height) - 150px);
   padding: 6px;
   overflow-y: auto;

@@ -6,6 +6,7 @@ import type { LinePlan } from '../transit/linePlan';
 import { getLineStats } from '../transit/lineStats';
 import type { Line, Station } from '../transit/types';
 import { CloseButton } from '../ui/CloseButton';
+import { Crossfade } from '../ui/Crossfade';
 import { LineBadge } from '../ui/LineBadge';
 import { ModeLogo } from '../ui/ModeLogo';
 import styles from './LinePlanPanel.module.css';
@@ -14,14 +15,29 @@ import { PlanStop } from './PlanStop';
 import type { PlanActions } from './PlanStop';
 
 interface LinePlanPanelProps extends PlanActions {
-  line: Line;
+  /** Null quand le panneau est fermé. */
+  line: Line | null;
   /** Station dont la fiche est ouverte, à surligner sur le plan. */
   station: Station | null;
   onClose: () => void;
 }
 
-/** Plan de toute une ligne, en bas de l'écran. */
-export function LinePlanPanel({ line, station, onClose, ...actions }: LinePlanPanelProps) {
+/** Plan de toute une ligne. Son panneau monte du bas de l'écran, puis y redescend. */
+export function LinePlanPanel({ line, ...props }: LinePlanPanelProps) {
+  return (
+    <div className={styles.panel} style={{ height: PLAN_HEIGHT }} data-open={line !== null}>
+      <Crossfade className={styles.slot} id={line?.id ?? null}>
+        {line && <LinePlanContent line={line} {...props} />}
+      </Crossfade>
+    </div>
+  );
+}
+
+interface LinePlanContentProps extends LinePlanPanelProps {
+  line: Line;
+}
+
+function LinePlanContent({ line, station, onClose, ...actions }: LinePlanContentProps) {
   const plan = getLinePlan(line);
   const stats = getLineStats(line);
   const scroller = useScrollToSelection(station);
@@ -33,7 +49,7 @@ export function LinePlanPanel({ line, station, onClose, ...actions }: LinePlanPa
   } as CSSProperties;
 
   return (
-    <section className={styles.panel} style={colors} aria-label={`Plan de la ligne ${line.name}`}>
+    <section className={styles.content} style={colors} aria-label={`Plan de la ligne ${line.name}`}>
       <header className={styles.header}>
         <div className={styles.badges}>
           {line.mode.logo && <ModeLogo logo={line.mode.logo} size={38} />}
@@ -48,7 +64,7 @@ export function LinePlanPanel({ line, station, onClose, ...actions }: LinePlanPa
         </ul>
       </header>
 
-      <div ref={scroller} className={styles.scroller}>
+      <div ref={scroller} className={styles.scroller} data-scroller>
         <Plan plan={plan} line={line} station={station} {...actions} />
       </div>
 
@@ -122,17 +138,21 @@ function ForkedPlan({ plan, line, station, ...actions }: PlanProps) {
   );
 }
 
-/** Sur un petit écran, le plan défile : on y ramène la station choisie. */
+/** Sur un petit écran, le plan défile : on y ramène la station choisie, d'un coup s'il vient de s'ouvrir. */
 function useScrollToSelection(station: Station | null) {
   const scroller = useRef<HTMLDivElement>(null);
+  const isOpening = useRef(true);
 
   useEffect(() => {
+    const behavior = isOpening.current ? 'instant' : 'auto';
+    isOpening.current = false;
+
     const box = scroller.current;
     const selected = box?.querySelector('[data-selected="true"]');
     if (!box || !selected) return;
 
     const offset = selected.getBoundingClientRect().left - box.getBoundingClientRect().left;
-    box.scrollTo({ left: box.scrollLeft + offset - box.clientWidth / 2 });
+    box.scrollTo({ left: box.scrollLeft + offset - box.clientWidth / 2, behavior });
   }, [station]);
 
   return scroller;

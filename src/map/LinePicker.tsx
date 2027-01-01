@@ -28,7 +28,9 @@ export function LinePicker({ network, onSelectLine, onBackgroundClick }: LinePic
   const map = useMap();
   const zoom = useZoom();
   const [hovered, setHovered] = useState<{ lines: Line[]; at: Point } | null>(null);
+  /** Gardé une fois refermé : le menu s'efface en fondu, avec son contenu. */
   const [choice, setChoice] = useState<{ lines: Line[]; at: LatLng } | null>(null);
+  const [isChoosing, setIsChoosing] = useState(false);
   const isHovering = hovered !== null;
 
   function getLinesUnder({ latlng, originalEvent }: LeafletMouseEvent): Line[] {
@@ -51,9 +53,12 @@ export function LinePicker({ network, onSelectLine, onBackgroundClick }: LinePic
     click: (event) => {
       const lines = getLinesUnder(event);
       if (lines.length === 1) onSelectLine(lines[0]);
-      else if (lines.length > 1) setChoice({ lines, at: event.latlng });
+      else if (lines.length > 1) {
+        setChoice({ lines, at: event.latlng });
+        setIsChoosing(true);
+      }
       // Un clic à côté d'un choix ouvert ne fait que le refermer.
-      else if (!choice) onBackgroundClick();
+      else if (!isChoosing) onBackgroundClick();
     },
   });
 
@@ -67,7 +72,7 @@ export function LinePicker({ network, onSelectLine, onBackgroundClick }: LinePic
         {hovered && <HoveredLines network={network} lines={hovered.lines} zoom={zoom} />}
       </Pane>
 
-      {hovered && !choice && <LineHint lines={hovered.lines} at={hovered.at} />}
+      {hovered && !isChoosing && <LineHint lines={hovered.lines} at={hovered.at} />}
 
       {choice && (
         <Popup
@@ -77,7 +82,7 @@ export function LinePicker({ network, onSelectLine, onBackgroundClick }: LinePic
           maxWidth={360}
           autoPanPaddingTopLeft={[LEFT_INSET + PANEL_MARGIN, PANEL_MARGIN]}
           autoPanPaddingBottomRight={[PANEL_MARGIN, PLAN_HEIGHT + PANEL_MARGIN]}
-          eventHandlers={{ remove: () => setChoice(null) }}
+          eventHandlers={{ remove: () => setIsChoosing(false) }}
         >
           <strong className={styles.question}>Quelle ligne ?</strong>
           {choice.lines.map((line) => (
@@ -85,7 +90,7 @@ export function LinePicker({ network, onSelectLine, onBackgroundClick }: LinePic
               key={line.id}
               className={styles.option}
               onClick={() => {
-                setChoice(null);
+                map.closePopup();
                 onSelectLine(line);
               }}
             >

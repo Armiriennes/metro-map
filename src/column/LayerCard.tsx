@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Crossfade } from '../ui/Crossfade';
 import { ChevronIcon } from '../ui/icons';
 import { Switch } from '../ui/Switch';
 import styles from './LayerCard.module.css';
@@ -31,6 +32,7 @@ export function LayerCard({
   const [isExpandedShared, setIsExpandedShared] = useState(false);
   const isExpanded = isSharingColumn ? isExpandedShared : isExpandedAlone;
   const setIsExpanded = isSharingColumn ? setIsExpandedShared : setIsExpandedAlone;
+  const isOpen = isExpanded && Boolean(children);
 
   return (
     <section className={styles.card} aria-labelledby={titleId}>
@@ -38,7 +40,7 @@ export function LayerCard({
         <h2 id={titleId}>
           <button
             className={styles.title}
-            aria-expanded={isExpanded && Boolean(children)}
+            aria-expanded={isOpen}
             disabled={!children}
             onClick={() => setIsExpanded(!isExpanded)}
           >
@@ -50,7 +52,11 @@ export function LayerCard({
         <Switch isOn={isShown} onChange={onToggle} label={`Afficher les ${title.toLowerCase()}`} />
       </header>
 
-      {isExpanded && children && <div className={styles.content}>{children}</div>}
+      <Crossfade className={styles.slot} id={isOpen ? 'content' : null}>
+        <div className={styles.content} data-scroller>
+          {children}
+        </div>
+      </Crossfade>
     </section>
   );
 }

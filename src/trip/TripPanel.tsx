@@ -47,7 +47,7 @@ export function TripPanel({
       <h2 className={styles.title}>Itinéraire</h2>
       <TripForm ends={ends} isAccessibleOnly={options.isAccessibleOnly} onChange={onChangeEnds} />
 
-      <div className={styles.body}>
+      <div className={styles.body} data-scroller>
         <TripSettings options={options} onChange={onChangeOptions} />
 
         {(!from || !to) && (

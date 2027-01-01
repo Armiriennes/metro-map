@@ -4,9 +4,27 @@
   bottom: 0;
   left: 0;
   z-index: 4;
-  display: flex;
-  height: var(--plan-height);
   border-top: 1px solid var(--border);
+  background-color: white;
+  transition:
+    translate var(--smooth),
+    visibility var(--smooth);
+}
+
+.panel[data-open='false'] {
+  visibility: hidden;
+  translate: 0 100%;
+}
+
+.slot {
+  height: 100%;
+}
+
+/* Son fond cache le plan qu'il remplace. */
+.content {
+  flex: 1;
+  display: flex;
+  min-height: 0;
   background-color: white;
 }
 
