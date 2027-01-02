@@ -515,7 +515,7 @@
   {
     "id": 71,
     "x": -490,
-    "z": -885,
+    "z": -870,
     "isStation": 1,
     "name": "Écuries du Mas d'Herdix",
     "lines": [5]
@@ -1538,7 +1538,7 @@
     "z": -870,
     "isStation": 0,
     "name": "",
-    "lines" : [30]
+    "lines" : [5,30]
   },
   {
     "id": 216,
@@ -1775,6 +1775,22 @@
     "isStation": 1,
     "name": "Hexasquare",
     "lines" : [33],
+    "isAccessible" : 1
+  },
+  {
+    "id": 246,
+    "x": -180,
+    "z": -870,
+    "isStation": 0,
+    "lines" : [5,10]
+  },
+  {
+    "id": 247,
+    "x": -70,
+    "z": -870,
+    "isStation": 1,
+    "name": "Awawi TGV",
+    "lines" : [5,10, 15],
     "isAccessible" : 1
   }
 ]
